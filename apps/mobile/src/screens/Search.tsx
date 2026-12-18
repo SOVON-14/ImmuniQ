@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { get, isNetworkError } from '../lib/api';
 import { Badge, Button, Card, Input } from '../components/ui';
 import { colors, spacing } from '../theme';
@@ -82,7 +83,10 @@ export default function SearchScreen({ onSelect }: { onSelect: (id: string) => v
                       {item.immuniqId ?? item.id.slice(0, 8)}
                     </Text>
                   </View>
-                  <Text style={{ fontSize: 12, color: colors.tealDark }}>Ouvrir →</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Text style={{ fontSize: 12, color: colors.tealDark }}>Ouvrir</Text>
+                    <Ionicons name="chevron-forward" size={14} color={colors.tealDark} />
+                  </View>
                 </View>
               </Card>
             </TouchableOpacity>

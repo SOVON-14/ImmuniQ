@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { ComponentProps, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
 import { restoreSession, AuthUser, logout as apiLogout } from './lib/api';
 import { kv, pendingOps } from './lib/db';
 import { pushPending } from './lib/sync';
@@ -14,11 +15,13 @@ import TemperatureScreen from './screens/Temperature';
 
 type Tab = 'home' | 'search' | 'temp' | 'sync';
 
-const TABS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'home', label: 'Accueil', icon: '⌂' },
-  { key: 'search', label: 'Bénéficiaires', icon: '☺' },
-  { key: 'temp', label: 'Température', icon: '❄' },
-  { key: 'sync', label: 'Sync', icon: '⚡' },
+type TabIcon = ComponentProps<typeof Ionicons>['name'];
+
+const TABS: { key: Tab; label: string; icon: TabIcon }[] = [
+  { key: 'home', label: 'Accueil', icon: 'home-outline' },
+  { key: 'search', label: 'Bénéficiaires', icon: 'people-outline' },
+  { key: 'temp', label: 'Température', icon: 'snow-outline' },
+  { key: 'sync', label: 'Sync', icon: 'sync-outline' },
 ];
 
 export default function App() {
@@ -86,7 +89,7 @@ export default function App() {
       <View style={styles.tabBar}>
         {TABS.map((t) => (
           <TouchableOpacity key={t.key} style={styles.tab} onPress={() => setTab(t.key)}>
-            <Text style={[styles.tabIcon, tab === t.key && { color: colors.teal }]}>{t.icon}</Text>
+            <Ionicons name={t.icon} size={21} color={tab === t.key ? colors.teal : colors.muted} />
             <Text style={[styles.tabLabel, tab === t.key && { color: colors.navy, fontWeight: '700' }]}>{t.label}</Text>
             {t.key === 'sync' && pendingCount > 0 && (
               <View style={styles.badgeDot}><Text style={styles.badgeText}>{pendingCount}</Text></View>
@@ -145,8 +148,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: 6, paddingTop: 6,
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  tabIcon: { fontSize: 18, color: colors.muted },
-  tabLabel: { fontSize: 10, color: colors.muted, marginTop: 1 },
+  tabLabel: { fontSize: 10, color: colors.muted, marginTop: 2 },
   badgeDot: {
     position: 'absolute', top: 0, right: '22%',
     backgroundColor: colors.warning, borderRadius: 8, minWidth: 16, height: 16,

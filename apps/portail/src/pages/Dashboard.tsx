@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Bell, Plus, Syringe } from 'lucide-react';
 import { get } from '../lib/api';
 import { PortalItem, PortalNotification } from '../lib/types';
 import { Badge, Button, Card, Spinner } from '../components/ui';
@@ -34,7 +35,9 @@ export default function Dashboard() {
 
       {empty ? (
         <Card className="text-center py-12">
-          <div className="text-4xl mb-4">💉</div>
+          <div className="w-14 h-14 rounded-2xl bg-immuniq-mist text-immuniq-teal-dark flex items-center justify-center mx-auto mb-4">
+            <Syringe size={26} />
+          </div>
           <h2 className="text-lg font-bold mb-2">Aucun dossier lié</h2>
           <p className="text-sm text-muted max-w-sm mx-auto mb-6">
             Liez votre dossier vaccinal pour consulter vos vaccinations et échéances.
@@ -64,13 +67,15 @@ export default function Dashboard() {
                     Naissance : {fmtDate(item.beneficiary.birthDate)}
                     {item.beneficiary.commune ? ` · ${item.beneficiary.commune}` : ''}
                   </p>
-                  <p className="text-sm font-medium text-immuniq-teal-dark mt-3">Voir le dossier →</p>
+                  <p className="text-sm font-medium text-immuniq-teal-dark mt-3 inline-flex items-center gap-1">
+                    Voir le dossier <ArrowRight size={14} />
+                  </p>
                 </Card>
               </Link>
             ))}
             <Link to="/espace/lien">
               <Card className="border-dashed !border-immuniq-teal/40 h-full flex flex-col items-center justify-center text-center py-10 cursor-pointer hover:bg-immuniq-mist-light transition">
-                <span className="text-2xl mb-2">+</span>
+                <Plus size={26} className="text-immuniq-teal mb-2" />
                 <p className="text-sm font-semibold text-immuniq-navy">Ajouter un dossier</p>
                 <p className="text-xs text-muted mt-1">Enfant ou proche sous votre responsabilité</p>
               </Card>
@@ -83,7 +88,7 @@ export default function Dashboard() {
               <div className="space-y-2">
                 {notifications.slice(0, 5).map((n) => (
                   <Card key={n.id} className="!p-4 flex items-center gap-3">
-                    <span className="text-lg">🔔</span>
+                    <Bell size={18} className="text-immuniq-teal-dark shrink-0" />
                     <div className="flex-1">
                       <p className="text-sm text-ink">
                         {(n.payload?.title as string) ?? `Notification ${n.channel}`}

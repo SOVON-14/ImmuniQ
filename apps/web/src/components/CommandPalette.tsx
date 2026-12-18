@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  BarChart3, Bell, Boxes, CalendarDays, Flag, LayoutDashboard, ScrollText,
+  Search, Settings, Syringe, ThermometerSnowflake, UserCog, Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
 export interface PaletteItem {
   to: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   section: string;
   keywords?: string;
 }
@@ -88,10 +93,7 @@ export default function CommandPalette({ open, onClose, items }: Props) {
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-3 px-4 border-b border-line">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-muted" strokeLinecap="round">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
+          <Search size={18} strokeWidth={2} className="text-muted shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -125,7 +127,7 @@ export default function CommandPalette({ open, onClose, items }: Props) {
                     i === index ? 'bg-immuniq-mist text-immuniq-navy' : 'text-ink'
                   }`}
                 >
-                  <span className="w-6 text-center text-base">{item.icon}</span>
+                  <item.icon size={16} strokeWidth={1.8} className="shrink-0 text-muted" />
                   <span className="flex-1">{item.label}</span>
                   {i === index && (
                     <kbd className="text-[10px] text-muted border border-line rounded px-1.5 py-0.5 bg-surface">
@@ -155,18 +157,18 @@ export function usePaletteItems(): PaletteItem[] {
   // pour garder la palette autonome et testable.
   return useMemo(() => {
     const all: (PaletteItem & { permission?: string })[] = [
-      { to: '/', label: 'Tableau de bord', icon: '◈', section: 'Pilotage', keywords: 'home dashboard accueil' },
-      { to: '/beneficiaires', label: 'Bénéficiaires', icon: '☺', section: 'Pilotage', permission: 'beneficiary.read', keywords: 'patients dossier immuniq' },
-      { to: '/vaccination', label: 'Vaccination', icon: '✚', section: 'Pilotage', permission: 'act.read', keywords: 'acte dose vaccin' },
-      { to: '/campagnes', label: 'Campagnes', icon: '⚑', section: 'Pilotage', permission: 'campaign.read', keywords: 'campagne seance' },
-      { to: '/referentiels', label: 'Calendriers & règles', icon: '≡', section: 'Référentiels', permission: 'referential.read', keywords: 'vaccin calendrier regle' },
-      { to: '/stocks', label: 'Stocks & lots', icon: '▤', section: 'Logistique', permission: 'stock.read', keywords: 'stock lot produit' },
-      { to: '/froid', label: 'Chaîne du froid', icon: '❄', section: 'Logistique', permission: 'coldchain.read', keywords: 'temperature froid equipement' },
-      { to: '/rapports', label: 'Rapports & exports', icon: '◫', section: 'Analyse', permission: 'report.read', keywords: 'rapport statistique export csv' },
-      { to: '/notifications', label: 'Notifications', icon: '✉', section: 'Analyse', permission: 'notification.read', keywords: 'sms rappel message' },
-      { to: '/utilisateurs', label: 'Utilisateurs & rôles', icon: '⚙', section: 'Système', permission: 'account.read', keywords: 'compte role utilisateur' },
-      { to: '/admin', label: 'Administration', icon: '⛭', section: 'Système', permission: 'settings.read', keywords: 'parametre nomenclature sauvegarde' },
-      { to: '/audit', label: "Journal d'audit", icon: '☰', section: 'Système', permission: 'audit.read', keywords: 'audit log trace' },
+      { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, section: 'Pilotage', keywords: 'home dashboard accueil' },
+      { to: '/beneficiaires', label: 'Bénéficiaires', icon: Users, section: 'Pilotage', permission: 'beneficiary.read', keywords: 'patients dossier immuniq' },
+      { to: '/vaccination', label: 'Vaccination', icon: Syringe, section: 'Pilotage', permission: 'act.read', keywords: 'acte dose vaccin' },
+      { to: '/campagnes', label: 'Campagnes', icon: Flag, section: 'Pilotage', permission: 'campaign.read', keywords: 'campagne seance' },
+      { to: '/referentiels', label: 'Calendriers & règles', icon: CalendarDays, section: 'Référentiels', permission: 'referential.read', keywords: 'vaccin calendrier regle' },
+      { to: '/stocks', label: 'Stocks & lots', icon: Boxes, section: 'Logistique', permission: 'stock.read', keywords: 'stock lot produit' },
+      { to: '/froid', label: 'Chaîne du froid', icon: ThermometerSnowflake, section: 'Logistique', permission: 'coldchain.read', keywords: 'temperature froid equipement' },
+      { to: '/rapports', label: 'Rapports & exports', icon: BarChart3, section: 'Analyse', permission: 'report.read', keywords: 'rapport statistique export csv' },
+      { to: '/notifications', label: 'Notifications', icon: Bell, section: 'Analyse', permission: 'notification.read', keywords: 'sms rappel message' },
+      { to: '/utilisateurs', label: 'Utilisateurs & rôles', icon: UserCog, section: 'Système', permission: 'account.read', keywords: 'compte role utilisateur' },
+      { to: '/admin', label: 'Administration', icon: Settings, section: 'Système', permission: 'settings.read', keywords: 'parametre nomenclature sauvegarde' },
+      { to: '/audit', label: "Journal d'audit", icon: ScrollText, section: 'Système', permission: 'audit.read', keywords: 'audit log trace' },
     ];
     return all
       .filter((i) => !i.permission || hasPermission(i.permission))

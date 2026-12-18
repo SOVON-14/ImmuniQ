@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { get, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Beneficiary, VaccinationAct } from '../lib/types';
@@ -92,7 +93,7 @@ export default function BeneficiaryDetail() {
       <PageHeader
         title={`${b.lastName ?? ''} ${b.firstName ?? ''}`.trim() || 'Bénéficiaire'}
         subtitle={`IMQ-id : ${b.immuniqId ?? '—'}`}
-        actions={<Link to="/beneficiaires" className="text-sm text-immuniq-teal-dark hover:underline">← Retour</Link>}
+        actions={<Link to="/beneficiaires" className="text-sm text-immuniq-teal-dark hover:underline inline-flex items-center gap-1"><ArrowLeft size={14} /> Retour</Link>}
       />
       <ErrorBox error={issue.error} />
 

@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import {
+  BarChart3, Bell, Boxes, CalendarDays, Flag, LayoutDashboard, LogOut,
+  ScrollText, Search, Settings, Syringe, ThermometerSnowflake, UserCog, Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import CommandPalette, { usePaletteItems } from './CommandPalette';
 
 interface NavItem {
   to: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   permission?: string;
   keywords?: string;
 }
@@ -20,38 +25,38 @@ const NAV: NavSection[] = [
   {
     title: 'Pilotage',
     items: [
-      { to: '/', label: 'Tableau de bord', icon: '◈', keywords: 'home dashboard accueil' },
-      { to: '/beneficiaires', label: 'Bénéficiaires', icon: '☺', permission: 'beneficiary.read', keywords: 'patients dossier immuniq' },
-      { to: '/vaccination', label: 'Vaccination', icon: '✚', permission: 'act.read', keywords: 'acte dose vaccin' },
-      { to: '/campagnes', label: 'Campagnes', icon: '⚑', permission: 'campaign.read', keywords: 'campagne seance' },
+      { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, keywords: 'home dashboard accueil' },
+      { to: '/beneficiaires', label: 'Bénéficiaires', icon: Users, permission: 'beneficiary.read', keywords: 'patients dossier immuniq' },
+      { to: '/vaccination', label: 'Vaccination', icon: Syringe, permission: 'act.read', keywords: 'acte dose vaccin' },
+      { to: '/campagnes', label: 'Campagnes', icon: Flag, permission: 'campaign.read', keywords: 'campagne seance' },
     ],
   },
   {
     title: 'Référentiels',
     items: [
-      { to: '/referentiels', label: 'Calendriers & règles', icon: '≡', permission: 'referential.read', keywords: 'vaccin calendrier regle' },
+      { to: '/referentiels', label: 'Calendriers & règles', icon: CalendarDays, permission: 'referential.read', keywords: 'vaccin calendrier regle' },
     ],
   },
   {
     title: 'Logistique',
     items: [
-      { to: '/stocks', label: 'Stocks & lots', icon: '▤', permission: 'stock.read', keywords: 'stock lot produit' },
-      { to: '/froid', label: 'Chaîne du froid', icon: '❄', permission: 'coldchain.read', keywords: 'temperature froid equipement' },
+      { to: '/stocks', label: 'Stocks & lots', icon: Boxes, permission: 'stock.read', keywords: 'stock lot produit' },
+      { to: '/froid', label: 'Chaîne du froid', icon: ThermometerSnowflake, permission: 'coldchain.read', keywords: 'temperature froid equipement' },
     ],
   },
   {
     title: 'Analyse',
     items: [
-      { to: '/rapports', label: 'Rapports & exports', icon: '◫', permission: 'report.read', keywords: 'rapport statistique export csv' },
-      { to: '/notifications', label: 'Notifications', icon: '✉', permission: 'notification.read', keywords: 'sms rappel message' },
+      { to: '/rapports', label: 'Rapports & exports', icon: BarChart3, permission: 'report.read', keywords: 'rapport statistique export csv' },
+      { to: '/notifications', label: 'Notifications', icon: Bell, permission: 'notification.read', keywords: 'sms rappel message' },
     ],
   },
   {
     title: 'Système',
     items: [
-      { to: '/utilisateurs', label: 'Utilisateurs & rôles', icon: '⚙', permission: 'account.read', keywords: 'compte role utilisateur' },
-      { to: '/admin', label: 'Administration', icon: '⛭', permission: 'settings.read', keywords: 'parametre nomenclature sauvegarde' },
-      { to: '/audit', label: "Journal d'audit", icon: '☰', permission: 'audit.read', keywords: 'audit log trace' },
+      { to: '/utilisateurs', label: 'Utilisateurs & rôles', icon: UserCog, permission: 'account.read', keywords: 'compte role utilisateur' },
+      { to: '/admin', label: 'Administration', icon: Settings, permission: 'settings.read', keywords: 'parametre nomenclature sauvegarde' },
+      { to: '/audit', label: "Journal d'audit", icon: ScrollText, permission: 'audit.read', keywords: 'audit log trace' },
     ],
   },
 ];
@@ -116,7 +121,7 @@ export default function Layout() {
                     }`
                   }
                 >
-                  <span className="w-5 text-center">{item.icon}</span>
+                  <item.icon size={16} strokeWidth={1.8} className="shrink-0" />
                   {item.label}
                 </NavLink>
               ))}
@@ -135,9 +140,9 @@ export default function Layout() {
             <button
               onClick={onLogout}
               title="Déconnexion"
-              className="text-white/50 hover:text-white text-sm transition-colors"
+              className="text-white/50 hover:text-white transition-colors"
             >
-              ⏻
+              <LogOut size={16} strokeWidth={1.8} />
             </button>
           </div>
         </div>
@@ -150,10 +155,7 @@ export default function Layout() {
             onClick={() => setPaletteOpen(true)}
             className="hidden sm:flex items-center gap-2.5 flex-1 max-w-md bg-immuniq-mist-light border border-line rounded-full px-4 py-2 text-sm text-muted hover:border-immuniq-teal/50 hover:bg-surface transition-colors"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.35-4.35" />
-            </svg>
+            <Search size={15} className="text-muted shrink-0" strokeWidth={2} />
             <span className="flex-1 text-left">Rechercher ou naviguer…</span>
             <kbd className="text-[10px] border border-line rounded px-1.5 py-0.5 bg-surface">Ctrl K</kbd>
           </button>

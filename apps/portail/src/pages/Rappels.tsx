@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, Globe, Mail, MessageSquare, type LucideIcon } from 'lucide-react';
 import { get, patch } from '../lib/api';
 import { PortalItem, PortalNotification, PortalPreference } from '../lib/types';
 import { Badge, Button, Card, Field, Spinner } from '../components/ui';
 
-const CHANNELS: { key: PortalPreference['channel']; label: string; icon: string }[] = [
-  { key: 'sms', label: 'SMS', icon: '💬' },
-  { key: 'push', label: 'Notification push', icon: '🔔' },
-  { key: 'portal', label: 'Portail', icon: '🌐' },
-  { key: 'email', label: 'E-mail', icon: '✉️' },
+const CHANNELS: { key: PortalPreference['channel']; label: string; icon: LucideIcon }[] = [
+  { key: 'sms', label: 'SMS', icon: MessageSquare },
+  { key: 'push', label: 'Notification push', icon: Bell },
+  { key: 'portal', label: 'Portail', icon: Globe },
+  { key: 'email', label: 'E-mail', icon: Mail },
 ];
 
 const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString('fr-FR') : '—');
@@ -91,7 +92,7 @@ export default function Rappels() {
               return (
                 <div key={c.key} className="flex items-center justify-between rounded-xl border border-line px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <span className="text-xl">{c.icon}</span>
+                    <c.icon size={20} className="text-immuniq-teal-dark shrink-0" />
                     <div>
                       <p className="text-sm font-semibold text-immuniq-navy">{c.label}</p>
                       <p className="text-xs text-muted">
@@ -129,7 +130,7 @@ export default function Rappels() {
         <div className="space-y-2">
           {notifications.map((n) => (
             <Card key={n.id} className="!p-4 flex items-center gap-3">
-              <span className="text-lg">🔔</span>
+              <Bell size={18} className="text-immuniq-teal-dark shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-ink truncate">
                   {(n.payload?.title as string) ?? `Rappel ${n.channel}`}

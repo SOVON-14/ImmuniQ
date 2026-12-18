@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { get, isNetworkError, post } from '../lib/api';
 import { pendingOps } from '../lib/db';
 import { opId } from '../lib/sync';
@@ -97,7 +98,9 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
     <View style={{ flex: 1, backgroundColor: colors.mistLight }}>
       {/* En-tête */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}><Text style={styles.backText}>←</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onBack} style={styles.backBtn} accessibilityLabel="Retour">
+          <Ionicons name="arrow-back" size={22} color={colors.navy} />
+        </TouchableOpacity>
         <Text style={styles.topTitle}>Dossier vaccinal</Text>
         <View style={{ width: 36 }} />
       </View>
@@ -119,7 +122,10 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
 
         {nextDose && (
           <Card style={{ borderColor: colors.warning }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.warning }}>⚠ Prochaine dose en retard / à faire</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Ionicons name="warning" size={15} color={colors.warning} />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.warning }}>Prochaine dose en retard / à faire</Text>
+            </View>
             <Text style={{ fontSize: 12, color: colors.muted, marginTop: 2 }}>
               Dose {nextDose.rule.doseNumber} — éligible depuis le {fmtDate(nextDose.eligibleAt)}
             </Text>
@@ -297,7 +303,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy,
   },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,.15)', alignItems: 'center', justifyContent: 'center' },
-  backText: { color: '#fff', fontSize: 18 },
   topTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
   tabs: { flexDirection: 'row', backgroundColor: colors.mist, borderRadius: radius.md, padding: 4, marginBottom: spacing.md },
   tab: { flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center' },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { get, isNetworkError, post } from '../lib/api';
 import { Badge, Button, Card, Field, Input, SectionTitle } from '../components/ui';
 import { colors, spacing } from '../theme';
@@ -96,9 +97,12 @@ export default function TemperatureScreen() {
           />
           {outOfRange && (
             <View style={{ backgroundColor: '#FEEBC8', borderRadius: 10, padding: spacing.md, marginBottom: spacing.md }}>
-              <Text style={{ color: colors.warning, fontSize: 13, fontWeight: '600' }}>
-                ⚠ Valeur hors plage cible — un incident sera peut-être créé.
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                <Ionicons name="warning" size={15} color={colors.warning} style={{ marginTop: 1 }} />
+                <Text style={{ color: colors.warning, fontSize: 13, fontWeight: '600', flex: 1 }}>
+                  Valeur hors plage cible — un incident sera peut-être créé.
+                </Text>
+              </View>
             </View>
           )}
           <Input label="Notes" value={notes} onChangeText={setNotes} placeholder="Optionnel" />

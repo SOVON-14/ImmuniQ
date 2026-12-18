@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { CalendarCheck2 } from 'lucide-react';
 import { get } from '../lib/api';
 import { PortalItem, PortalRecord } from '../lib/types';
 import { Badge, Button, Card, Spinner } from '../components/ui';
@@ -76,7 +77,9 @@ export default function Echeances() {
 
       {dues.length === 0 ? (
         <Card className="text-center py-12">
-          <div className="text-4xl mb-4">✅</div>
+          <div className="w-14 h-14 rounded-2xl bg-green-50 text-success flex items-center justify-center mx-auto mb-4">
+            <CalendarCheck2 size={26} />
+          </div>
           <h2 className="text-lg font-bold mb-2">Aucune dose en attente</h2>
           <p className="text-sm text-muted">Toutes les vaccinations requises sont à jour.</p>
         </Card>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Bell, CalendarDays, ShieldCheck, Syringe, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button } from '../components/ui';
 
@@ -43,51 +44,31 @@ export default function Landing() {
       {/* Aperçu */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 -mt-10 relative z-10">
         <div className="grid sm:grid-cols-3 gap-4">
-          {[
-            { icon: '💉', title: 'Dossier vaccinal', text: 'Historique complet des vaccinations de vos proches, vérifié par les professionnels de santé.' },
-            { icon: '📅', title: 'Échéancier', text: 'Les prochaines doses à faire, calculées automatiquement selon le calendrier officiel.' },
-            { icon: '🔔', title: 'Rappels', text: 'Recevez un rappel SMS ou notification avant chaque échéance importante.' },
-          ].map((f) => (
+          {([
+            { icon: Syringe, title: 'Dossier vaccinal', text: 'Historique complet des vaccinations de vos proches, vérifié par les professionnels de santé.' },
+            { icon: CalendarDays, title: 'Échéancier', text: 'Les prochaines doses à faire, calculées automatiquement selon le calendrier officiel.' },
+            { icon: Bell, title: 'Rappels', text: 'Recevez un rappel SMS ou notification avant chaque échéance importante.' },
+          ] as { icon: LucideIcon; title: string; text: string }[]).map((f) => (
             <div key={f.title} className="bg-surface border border-line rounded-card shadow-card p-6">
-              <div className="text-2xl mb-3">{f.icon}</div>
+              <div className="w-11 h-11 rounded-xl bg-immuniq-mist text-immuniq-teal-dark flex items-center justify-center mb-4">
+                <f.icon size={22} />
+              </div>
               <h3 className="text-base font-bold text-immuniq-navy mb-1.5">{f.title}</h3>
               <p className="text-sm text-muted leading-relaxed">{f.text}</p>
             </div>
           ))}
         </div>
 
-        {/* Exemple de carte vaccinale */}
-        <div className="mt-10 bg-surface border border-line rounded-card shadow-card p-6">
-          <h2 className="text-lg font-bold text-immuniq-navy mb-4">Aperçu de votre espace</h2>
-          <div className="space-y-3">
-            {[
-              { name: 'BCG', date: '28/03/2026', place: 'CS Adidogomé', tone: 'success' as const, label: 'Fait' },
-              { name: 'Penta 3', date: '02/10/2026', place: 'CS Adidogomé', tone: 'success' as const, label: 'Fait' },
-              { name: 'Rougeole 1', date: '12/01/2027', place: 'Rappel programmé par SMS', tone: 'warning' as const, label: 'À venir' },
-            ].map((v) => (
-              <div
-                key={v.name}
-                className={`flex items-center gap-3 rounded-xl border p-4 ${
-                  v.tone === 'warning' ? 'border-amber-200 bg-amber-50/60' : 'border-line'
-                }`}
-              >
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${v.tone === 'success' ? 'bg-success' : 'bg-warning'}`} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-immuniq-navy">
-                    {v.name}
-                    {v.tone === 'success' ? ` — administrée le ${v.date}` : ` — recommandée le ${v.date}`}
-                  </p>
-                  <p className="text-xs text-muted">{v.place}</p>
-                </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
-                    v.tone === 'success' ? 'bg-green-100 text-success' : 'bg-amber-100 text-warning'
-                  }`}
-                >
-                  {v.label}
-                </span>
-              </div>
-            ))}
+        {/* Confiance */}
+        <div className="mt-10 bg-surface border border-line rounded-card shadow-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="w-11 h-11 rounded-xl bg-immuniq-mist text-immuniq-teal-dark flex items-center justify-center shrink-0">
+            <ShieldCheck size={22} />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-immuniq-navy">Vos données restent confidentielles</h2>
+            <p className="text-sm text-muted mt-0.5">
+              Chaque parent ne voit que les dossiers qu'il a explicitement liés. Aucun partage sans votre accord.
+            </p>
           </div>
         </div>
       </section>

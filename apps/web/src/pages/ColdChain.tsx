@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { X } from 'lucide-react';
 import { get, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Structure } from '../lib/types';
@@ -250,7 +251,7 @@ function IncidentDetail({ id, onClose }: { id: string; onClose: () => void }) {
       <Card className="w-full max-w-xl p-6">
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-lg font-bold">Incident de chaîne du froid</h2>
-          <button onClick={onClose} className="text-muted hover:text-ink">✕</button>
+          <button onClick={onClose} className="text-muted hover:text-ink" aria-label="Fermer"><X size={18} /></button>
         </div>
         <ErrorBox error={error || null} />
         <div className="grid grid-cols-2 gap-3 text-sm mb-4">

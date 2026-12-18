@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { get } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Badge, Card, ErrorBox, PageHeader, Spinner, StatCard, Table } from '../components/ui';
@@ -111,11 +112,11 @@ export default function Dashboard() {
             </div>
           )}
           <div className="mt-6 pt-4 border-t border-line flex gap-4 text-sm">
-            <Link to="/beneficiaires" className="text-immuniq-teal-dark hover:underline">
-              Gérer les bénéficiaires →
+            <Link to="/beneficiaires" className="text-immuniq-teal-dark hover:underline inline-flex items-center gap-1">
+              Gérer les bénéficiaires <ArrowRight size={14} />
             </Link>
-            <Link to="/vaccination" className="text-immuniq-teal-dark hover:underline">
-              Saisir un acte →
+            <Link to="/vaccination" className="text-immuniq-teal-dark hover:underline inline-flex items-center gap-1">
+              Saisir un acte <ArrowRight size={14} />
             </Link>
           </div>
         </Card>

@@ -1,5 +1,6 @@
 import { FormEvent, KeyboardEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
 /* ------------------------------------------------------------------ */
@@ -46,8 +47,8 @@ function BrandPanel() {
             'Chaîne du froid surveillée en temps réel',
           ].map((t) => (
             <li key={t} className="flex items-center gap-3 text-white/80">
-              <span className="w-5 h-5 rounded-full bg-immuniq-teal/20 border border-immuniq-teal/40 flex items-center justify-center text-[10px] text-immuniq-teal-light">
-                ✓
+              <span className="w-5 h-5 rounded-full bg-immuniq-teal/20 border border-immuniq-teal/40 flex items-center justify-center text-immuniq-teal-light">
+                <Check size={11} strokeWidth={3} />
               </span>
               {t}
             </li>
@@ -275,10 +276,7 @@ export default function Login() {
               <form onSubmit={submitMfa} className="space-y-6">
                 <div>
                   <div className="w-12 h-12 rounded-xl bg-immuniq-teal/10 text-immuniq-teal-dark flex items-center justify-center mb-4">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="11" width="18" height="11" rx="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
+                    <Lock size={22} strokeWidth={1.8} />
                   </div>
                   <h1 className="text-2xl font-bold text-immuniq-navy">Vérification en deux étapes</h1>
                   <p className="text-muted text-sm mt-1">
@@ -305,9 +303,9 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => { setStep('credentials'); setTotpCode(''); setError(''); }}
-                  className="w-full text-center text-xs text-muted hover:text-immuniq-navy transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 text-xs text-muted hover:text-immuniq-navy transition-colors"
                 >
-                  ← Retour à la connexion
+                  <ArrowLeft size={13} /> Retour à la connexion
                 </button>
               </form>
             )}
@@ -315,8 +313,8 @@ export default function Login() {
 
           <p className="text-center text-muted text-[11px] mt-6">
             Accès réservé aux professionnels de santé habilités ·{' '}
-            <a href="/portail" className="text-immuniq-teal-dark hover:underline font-medium">
-              Espace bénéficiaire →
+            <a href="/portail" className="text-immuniq-teal-dark hover:underline font-medium inline-flex items-center gap-1">
+              Espace bénéficiaire <ArrowRight size={12} />
             </a>
           </p>
         </div>

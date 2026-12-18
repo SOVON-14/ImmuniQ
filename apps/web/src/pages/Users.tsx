@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
 import { get, patch, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Structure, Territory } from '../lib/types';
@@ -101,7 +102,9 @@ export default function Users() {
                   <td className="px-4 py-3">{u.firstName} {u.lastName}</td>
                   <td className="px-4 py-3">{roleName(u.role)}</td>
                   <td className="px-4 py-3"><Badge tone={s.tone}>{s.label}</Badge></td>
-                  <td className="px-4 py-3">{u.mfaEnabled ? '✓' : '—'}</td>
+                  <td className="px-4 py-3">
+                    {u.mfaEnabled ? <Check size={15} className="text-success" /> : <span className="text-muted">—</span>}
+                  </td>
                   <td className="px-4 py-3 text-xs text-muted">{fmtDate(u.lastLoginAt)}</td>
                   <td className="px-4 py-3">
                     {hasPermission('account.suspend') && u.status === 'active' && (
