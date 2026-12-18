@@ -88,7 +88,7 @@ export default function CommandPalette({ open, onClose, items }: Props) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-surface rounded-2xl shadow-2xl border border-line overflow-hidden"
+        className="w-full max-w-xl bg-surface rounded-2xl shadow-2xl border border-line overflow-hidden animate-scale-in"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
       >

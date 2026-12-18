@@ -48,7 +48,7 @@ export default function Dashboard() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 stagger">
             {items.map((item) => (
               <Link key={item.beneficiary.id} to={`/espace/dossier/${item.beneficiary.id}`}>
                 <Card className="hover:border-immuniq-teal hover:shadow-md transition cursor-pointer h-full">

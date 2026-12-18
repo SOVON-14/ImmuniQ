@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Bell, CalendarDays, ShieldCheck, Syringe, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarDays, ShieldCheck, Syringe, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button } from '../components/ui';
 
@@ -69,6 +69,53 @@ export default function Landing() {
             <p className="text-sm text-muted mt-0.5">
               Chaque parent ne voit que les dossiers qu'il a explicitement liés. Aucun partage sans votre accord.
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Le PEV togolais — informations réelles */}
+      <section className="bg-immuniq-navy text-white mt-16">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
+          <p className="text-xs font-semibold uppercase tracking-widest text-immuniq-teal-light mb-2">
+            Programme Élargi de Vaccination — Togo
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold !text-white mb-3">
+            La vaccination, gratuite et accessible à tous
+          </h2>
+          <p className="text-white/70 text-sm max-w-2xl mb-8">
+            Le PEV couvre l'ensemble du territoire depuis 1984. Il protège les enfants de 0 à 23 mois,
+            les femmes enceintes et les jeunes filles de 9 ans — et reste ouvert à toutes les tranches
+            d'âge lors des campagnes.
+          </p>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 stagger">
+            {[
+              'Tuberculose (BCG)', 'Diphtérie', 'Tétanos', 'Coqueluche',
+              'Poliomyélite', 'Hépatite B', 'Pneumocoque', 'Rotavirus',
+              'Rougeole', 'Rubéole', 'Oreillons', 'Fièvre jaune',
+              'Méningite A', 'VPH (9 ans)', 'Tétanos maternel',
+            ].map((d) => (
+              <div
+                key={d}
+                className="bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-white/90"
+              >
+                {d}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-4">
+            <a
+              href="https://www.pev.tg"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-immuniq-teal-light hover:text-white transition-colors"
+            >
+              Calendrier officiel sur pev.tg <ArrowUpRight size={15} />
+            </a>
+            <span className="text-white/40 text-xs">
+              Source : Programme Élargi de Vaccination du Togo — informations vérifiées
+            </span>
           </div>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Bell, Boxes, CalendarDays, Flag, LayoutDashboard, LogOut,
   ScrollText, Search, Settings, Syringe, ThermometerSnowflake, UserCog, Users,
@@ -67,6 +67,7 @@ const initials = (u?: { firstName?: string; lastName?: string }) =>
 export default function Layout() {
   const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const paletteItems = usePaletteItems();
 
@@ -171,7 +172,9 @@ export default function Layout() {
           </div>
         </header>
         <main className="flex-1 p-6 max-w-[1400px] w-full mx-auto">
-          <Outlet />
+          <div key={location.pathname} className="animate-fade-in">
+            <Outlet />
+          </div>
         </main>
       </div>
 

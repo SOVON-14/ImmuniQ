@@ -51,7 +51,7 @@ export default function Dashboard() {
       />
       <ErrorBox error={coverage.error ?? activity.error} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 stagger">
         <StatCard
           label="Bénéficiaires enregistrés"
           value={coverage.data ? coverage.data.totalBeneficiaries : '—'}

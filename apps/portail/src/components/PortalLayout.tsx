@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 
 const NAV = [
@@ -11,6 +11,7 @@ const NAV = [
 export default function PortalLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const onLogout = async () => {
     await logout();
@@ -75,7 +76,9 @@ export default function PortalLayout() {
       </header>
 
       <main className="flex-1">
-        <Outlet />
+        <div key={location.pathname} className="animate-fade-in h-full">
+          <Outlet />
+        </div>
       </main>
 
       <footer className="border-t border-line bg-surface mt-16">

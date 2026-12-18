@@ -6,6 +6,7 @@ import { restoreSession, AuthUser, logout as apiLogout } from './lib/api';
 import { kv, pendingOps } from './lib/db';
 import { pushPending } from './lib/sync';
 import { Button, Card, SectionTitle } from './components/ui';
+import { FadeIn } from './components/FadeIn';
 import { colors, spacing } from './theme';
 import LoginScreen from './screens/Login';
 import HomeScreen from './screens/Home';
@@ -60,7 +61,9 @@ export default function App() {
     return (
       <>
         <StatusBar style="light" />
-        <LoginScreen onLogin={onLogin} />
+        <FadeIn>
+          <LoginScreen onLogin={onLogin} />
+        </FadeIn>
       </>
     );
   }
@@ -70,7 +73,9 @@ export default function App() {
     return (
       <>
         <StatusBar style="light" />
-        <BeneficiaryScreen id={selectedBeneficiary} onBack={() => setSelectedBeneficiary(null)} />
+        <FadeIn>
+          <BeneficiaryScreen id={selectedBeneficiary} onBack={() => setSelectedBeneficiary(null)} />
+        </FadeIn>
       </>
     );
   }
@@ -78,12 +83,12 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.mistLight }}>
       <StatusBar style="dark" />
-      <View style={{ flex: 1 }}>
+      <FadeIn key={tab}>
         {tab === 'home' && <HomeScreen user={user} />}
         {tab === 'search' && <SearchScreen onSelect={setSelectedBeneficiary} />}
         {tab === 'temp' && <TemperatureScreen />}
         {tab === 'sync' && <SyncPlaceholder user={user} onRefresh={() => setPendingCount(pendingOps.count())} onLogout={onLogout} />}
-      </View>
+      </FadeIn>
 
       {/* Barre d'onglets */}
       <View style={styles.tabBar}>

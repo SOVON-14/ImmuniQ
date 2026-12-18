@@ -24,7 +24,7 @@ export function Button({
   }[variant];
   return (
     <button
-      className={`px-4 py-2 rounded-md font-medium text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${styles} ${className}`}
+      className={`px-4 py-2 rounded-md font-medium text-sm transition-all duration-150 enabled:active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${styles} ${className}`}
       {...props}
     >
       {children}
@@ -133,7 +133,7 @@ export function Table({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">{children}</tbody>
+        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-immuniq-mist-light/50">{children}</tbody>
       </table>
     </div>
   );
