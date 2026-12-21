@@ -2,7 +2,7 @@ import {
   BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike, In } from 'typeorm';
+import { Repository, ILike, In, IsNull } from 'typeorm';
 import { Beneficiary, BeneficiaryStatus } from './entities/beneficiary.entity';
 import { LegalRepresentative, RepresentativeStatus } from './entities/legal-representative.entity';
 import { RepresentationLink } from './entities/representation-link.entity';
@@ -204,6 +204,54 @@ export class BeneficiariesService {
       details: { mergedInto: target.immuniqId, reason, sourceImmuniqId: source.immuniqId },
     });
     return { merged: source.immuniqId, into: target.immuniqId };
+  }
+
+  /**
+   * Regroupement en « foyers » : les bénéficiaires rattachés au même
+   * représentant légal forment un foyer. Le regroupement se fait par
+   * téléphone du représentant (plusieurs fiches peuvent exister pour une
+   * même personne), sinon par identifiant de fiche. Sans représentant,
+   * le bénéficiaire forme un foyer d'une personne.
+   */
+  async households(actor: User) {
+    const beneficiaries = await this.listScoped(actor, 500);
+    if (!beneficiaries.length) return [];
+
+    const links = await this.links.find({
+      where: { beneficiaryId: In(beneficiaries.map((b) => b.id)), revokedAt: IsNull() },
+      relations: ['representative'],
+    });
+    const repByBeneficiary = new Map<string, LegalRepresentative>();
+    for (const l of links) {
+      if (l.representative?.status === RepresentativeStatus.ACTIVE) {
+        repByBeneficiary.set(l.beneficiaryId, l.representative);
+      }
+    }
+
+    const groups = new Map<string, { label: string; members: Beneficiary[] }>();
+    for (const b of beneficiaries) {
+      const rep = repByBeneficiary.get(b.id);
+      const key = rep ? `rep:${rep.phone ?? rep.id}` : `solo:${b.id}`;
+      const g = groups.get(key) ?? { label: rep?.fullName ?? `${b.lastName} ${b.firstName}`, members: [] };
+      g.members.push(b);
+      groups.set(key, g);
+    }
+
+    return [...groups.entries()]
+      .map(([key, g]) => ({
+        key,
+        label: g.label,
+        memberCount: g.members.length,
+        members: g.members.map((b) => ({
+          id: b.id,
+          immuniqId: b.immuniqId,
+          firstName: b.firstName,
+          lastName: b.lastName,
+          birthDate: b.birthDate,
+          sex: b.sex,
+        })),
+      }))
+      .sort((a, b2) => b2.memberCount - a.memberCount || a.label.localeCompare(b2.label, 'fr'));
   }
 
   // ---------- Helpers périmètre ----------

@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } 
 import { Ionicons } from '@expo/vector-icons';
 import { get, isNetworkError } from '../lib/api';
 import { kv } from '../lib/db';
-import { Badge, Card, SectionTitle } from '../components/ui';
+import { Badge, Card } from '../components/ui';
 import { colors, spacing } from '../theme';
 
 export interface DueItem {
@@ -19,8 +19,30 @@ export interface DueItem {
   eligibleAt?: string;
 }
 
+interface HouseholdMember {
+  id: string;
+  immuniqId?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+interface Household {
+  key: string;
+  label: string;
+  memberCount: number;
+  members: HouseholdMember[];
+}
+
 const CACHE_KEY = 'due_today_cache';
 const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString('fr-FR') : '—');
+
+interface HhGroup {
+  key: string;
+  label: string;
+  memberCount: number;
+  items: DueItem[];
+  overdueCount: number;
+}
 
 export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) => void }) {
   const [items, setItems] = useState<DueItem[]>([]);
@@ -28,15 +50,21 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
   const [cachedAt, setCachedAt] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [householdData, setHouseholdData] = useState<Household[]>([]);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const data = await get<DueItem[]>('/records/due-today');
+      const [data, households] = await Promise.all([
+        get<DueItem[]>('/records/due-today'),
+        get<Household[]>('/beneficiaries/households').catch(() => [] as Household[]),
+      ]);
       setItems(data ?? []);
       setOffline(false);
       setCachedAt(null);
-      kv.set(CACHE_KEY, JSON.stringify({ at: new Date().toISOString(), items: data ?? [] }));
+      kv.set(CACHE_KEY, JSON.stringify({ at: new Date().toISOString(), items: data ?? [], households: households ?? [] }));
+      // Regroupement côté rendu via households
+      setHouseholdData(households ?? []);
     } catch (e) {
       if (isNetworkError(e)) {
         setOffline(true);
@@ -45,6 +73,7 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
           if (raw) {
             const c = JSON.parse(raw);
             setItems(c.items ?? []);
+            setHouseholdData(c.households ?? []);
             setCachedAt(c.at ?? null);
           }
         } catch { /* cache illisible */ }
@@ -57,24 +86,30 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
 
   useEffect(() => { load(); }, [load]);
 
-  const overdue = items.filter((i) => i.status === 'overdue');
-  const due = items.filter((i) => i.status !== 'overdue');
+  // Index bénéficiaire → foyer
+  const hhByBeneficiary = new Map<string, Household>();
+  for (const h of householdData) {
+    for (const m of h.members) hhByBeneficiary.set(m.id, h);
+  }
 
-  const row = (item: DueItem) => (
-    <TouchableOpacity key={`${item.beneficiaryId}-${item.vaccineId}-${item.doseNumber}`} onPress={() => onSelect(item.beneficiaryId)} activeOpacity={0.7}>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.name}>
-            {item.lastName} {item.firstName}
-          </Text>
-          <Text style={styles.sub}>
-            {item.vaccineName ?? 'Vaccin'} · dose {item.doseNumber} · IMQ {item.immuniqId ?? '—'}
-          </Text>
-          <Text style={styles.sub}>Éligible depuis le {fmtDate(item.eligibleAt)}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-      </View>
-    </TouchableOpacity>
+  // Regroupe les doses par foyer
+  const groups = new Map<string, HhGroup>();
+  for (const it of items) {
+    const hh = hhByBeneficiary.get(it.beneficiaryId);
+    const key = hh?.key ?? `solo:${it.beneficiaryId}`;
+    const g = groups.get(key) ?? {
+      key,
+      label: hh?.label ?? `${it.lastName} ${it.firstName}`,
+      memberCount: hh?.memberCount ?? 1,
+      items: [],
+      overdueCount: 0,
+    };
+    g.items.push(it);
+    if (it.status === 'overdue') g.overdueCount++;
+    groups.set(key, g);
+  }
+  const sorted = [...groups.values()].sort(
+    (a, b) => b.overdueCount - a.overdueCount || b.items.length - a.items.length || a.label.localeCompare(b.label, 'fr'),
   );
 
   return (
@@ -88,7 +123,7 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>À vacciner</Text>
           <Text style={styles.sub}>
-            {loaded ? `${items.length} dose(s) à faire ou en retard` : 'Chargement…'}
+            {loaded ? `${items.length} dose(s) · ${sorted.length} foyer(s)` : 'Chargement…'}
             {offline && cachedAt ? ` · données du ${new Date(cachedAt).toLocaleString('fr-FR')}` : ''}
           </Text>
         </View>
@@ -106,18 +141,39 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
         </Card>
       )}
 
-      {overdue.length > 0 && (
-        <>
-          <SectionTitle>En retard ({overdue.length})</SectionTitle>
-          <Card>{overdue.map(row)}</Card>
-        </>
-      )}
-      {due.length > 0 && (
-        <>
-          <SectionTitle>À faire ({due.length})</SectionTitle>
-          <Card>{due.map(row)}</Card>
-        </>
-      )}
+      {sorted.map((g) => (
+        <Card key={g.key}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs }}>
+            <Ionicons name="home" size={16} color={colors.teal} />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.navy, flex: 1 }} numberOfLines={1}>
+              {g.label}
+            </Text>
+            {g.memberCount > 1 && <Badge label={`${g.memberCount} membres`} tone="info" />}
+            {g.overdueCount > 0 && <Badge label={`${g.overdueCount} en retard`} tone="danger" />}
+          </View>
+          {g.items.map((it) => (
+            <TouchableOpacity
+              key={`${it.beneficiaryId}-${it.vaccineId}-${it.doseNumber}`}
+              onPress={() => onSelect(it.beneficiaryId)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name}>
+                    {g.memberCount > 1 ? `${it.lastName} ${it.firstName}` : '—'}
+                  </Text>
+                  <Text style={styles.rowSub}>
+                    {it.vaccineName ?? 'Vaccin'} · dose {it.doseNumber} · IMQ {it.immuniqId ?? '—'}
+                  </Text>
+                  <Text style={styles.rowSub}>Éligible depuis le {fmtDate(it.eligibleAt)}</Text>
+                </View>
+                <Badge label={it.status === 'overdue' ? 'En retard' : 'À faire'} tone={it.status === 'overdue' ? 'danger' : 'warning'} />
+                <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </Card>
+      ))}
     </ScrollView>
   );
 }
@@ -128,7 +184,8 @@ const styles = StyleSheet.create({
   sub: { fontSize: 12, color: colors.muted },
   row: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 10,
-    borderBottomWidth: 1, borderBottomColor: colors.mist, gap: spacing.sm,
+    borderTopWidth: 1, borderTopColor: colors.mist, gap: spacing.sm,
   },
   name: { fontSize: 14, fontWeight: '600', color: colors.ink },
+  rowSub: { fontSize: 11, color: colors.muted },
 });

@@ -27,6 +27,13 @@ export class BeneficiariesController {
     return this.svc.create(actor, dto, ip, req.headers['user-agent']);
   }
 
+  /** Regroupement des dossiers du périmètre par foyer (représentant légal). */
+  @Get('households')
+  @RequirePermissions('beneficiary.read')
+  households(@CurrentUser() actor: User) {
+    return this.svc.households(actor);
+  }
+
   @Get(':id')
   @RequirePermissions('beneficiary.read')
   get(@CurrentUser() actor: User, @Param('id') id: string) {
