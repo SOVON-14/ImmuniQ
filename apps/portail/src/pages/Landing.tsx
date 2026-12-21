@@ -75,8 +75,8 @@ export default function Landing() {
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover"
         />
-        {/* Voile navy pour la lisibilité, comme togo.gouv.tg */}
-        <div className="absolute inset-0 bg-gradient-to-br from-immuniq-navy/95 via-immuniq-navy-2/85 to-immuniq-navy/70" />
+        {/* Voile allégé : la photo reste visible, le texte garde son contraste */}
+        <div className="absolute inset-0 bg-gradient-to-br from-immuniq-navy/80 via-immuniq-navy-2/65 to-immuniq-navy/45" />
         <div className="absolute inset-0 opacity-[0.07]">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-immuniq-teal animate-[float_9s_ease-in-out_infinite]" />
           <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-immuniq-teal-light animate-[float_12s_ease-in-out_infinite_reverse]" />
@@ -86,12 +86,12 @@ export default function Landing() {
             <span className="w-2 h-2 rounded-full bg-immuniq-teal-light live-dot" />
             Au service du Programme Élargi de Vaccination — Togo
           </div>
-          <h1 className="text-3xl sm:text-5xl font-bold leading-tight !text-white">
+          <h1 className="text-3xl sm:text-5xl font-bold leading-tight !text-white [text-shadow:0_2px_16px_rgba(3,20,38,0.55)]">
             La vaccination togolaise,
             <br />
             <span className="text-immuniq-teal-light">numérique et traçable</span>
           </h1>
-          <p className="mt-5 text-white/70 max-w-2xl mx-auto text-sm sm:text-base">
+          <p className="mt-5 text-white/85 max-w-2xl mx-auto text-sm sm:text-base [text-shadow:0_1px_10px_rgba(3,20,38,0.6)]">
             ImmuniQ centralise le dossier vaccinal national : les familles suivent les échéances de leurs
             enfants, les vaccinateurs enregistrent les actes même hors ligne, et le ministère pilote la
             couverture en temps réel.
@@ -111,8 +111,34 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Galerie — la vaccination sur le terrain */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-14">
+        <div className="flex items-end justify-between mb-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-immuniq-teal-dark mb-1">Sur le terrain</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-immuniq-navy">La vaccination au quotidien au Togo</h2>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 stagger">
+          {Array.from({ length: 10 }, (_, i) => `/img/galerie/photo-${i + 1}.jpg`).map((src, i) => (
+            <div
+              key={src}
+              className="relative overflow-hidden rounded-2xl aspect-[4/3] bg-immuniq-mist group"
+            >
+              <img
+                src={src}
+                alt={`Vaccination au Togo — photo ${i + 1}`}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-immuniq-navy/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Chiffres clés */}
-      <section className="bg-surface border-b border-line">
+      <section className="bg-surface border-b border-line mt-14">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center stagger">
           {FIGURES.map((f) => (
             <div key={f.label}>
