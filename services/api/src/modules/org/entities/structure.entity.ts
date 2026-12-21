@@ -42,6 +42,12 @@ export class Structure {
   @Column({ nullable: true })
   address: string;
 
+  @Column({ type: 'float', nullable: true })
+  latitude: number;
+
+  @Column({ type: 'float', nullable: true })
+  longitude: number;
+
   @Column({ nullable: true })
   phone: string;
 

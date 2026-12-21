@@ -8,7 +8,15 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7FAFC",
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ImmuniQ utilise votre position pour vous situer sur la carte des structures de vaccination de votre zone.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ]
     ]
   }
 }

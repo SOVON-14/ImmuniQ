@@ -13,9 +13,10 @@ import HomeScreen from './screens/Home';
 import SearchScreen from './screens/Search';
 import BeneficiaryScreen from './screens/Beneficiary';
 import DueTodayScreen from './screens/DueToday';
+import MapScreen from './screens/Map';
 import TemperatureScreen from './screens/Temperature';
 
-type Tab = 'home' | 'due' | 'search' | 'temp' | 'sync';
+type Tab = 'home' | 'due' | 'search' | 'map' | 'temp' | 'sync';
 
 type TabIcon = ComponentProps<typeof Ionicons>['name'];
 
@@ -23,6 +24,7 @@ const TABS: { key: Tab; label: string; icon: TabIcon }[] = [
   { key: 'home', label: 'Accueil', icon: 'home-outline' },
   { key: 'due', label: 'À faire', icon: 'calendar-clear-outline' },
   { key: 'search', label: 'Bénéficiaires', icon: 'people-outline' },
+  { key: 'map', label: 'Carte', icon: 'map-outline' },
   { key: 'temp', label: 'Température', icon: 'snow-outline' },
   { key: 'sync', label: 'Sync', icon: 'sync-outline' },
 ];
@@ -89,6 +91,7 @@ export default function App() {
         {tab === 'home' && <HomeScreen user={user} />}
         {tab === 'due' && <DueTodayScreen onSelect={setSelectedBeneficiary} />}
         {tab === 'search' && <SearchScreen onSelect={setSelectedBeneficiary} />}
+        {tab === 'map' && <MapScreen />}
         {tab === 'temp' && <TemperatureScreen />}
         {tab === 'sync' && <SyncPlaceholder user={user} onRefresh={() => setPendingCount(pendingOps.count())} onLogout={onLogout} />}
       </FadeIn>
