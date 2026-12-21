@@ -13,6 +13,7 @@ import { RecordService } from './record.service';
 import { RecordController } from './record.controller';
 import { AuditService } from '../../common/audit/audit.service';
 import { ScopeService } from '../../common/scope/scope.service';
+import { BeneficiariesModule } from '../beneficiaries/beneficiaries.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ScopeService } from '../../common/scope/scope.service';
       VaccinationAttestation, Beneficiary, VaccinationAct, Referential,
       VaccinationRule, Vaccine, User, AuditLog, Assignment,
     ]),
+    BeneficiariesModule,
   ],
   controllers: [RecordController],
   providers: [RecordService, AuditService, ScopeService],

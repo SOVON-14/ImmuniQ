@@ -13,6 +13,7 @@ import { User } from '../identity/entities/user.entity';
 import { RoleCode } from '../identity/entities/role.entity';
 import { AuditService } from '../../common/audit/audit.service';
 import { ScopeService } from '../../common/scope/scope.service';
+import { BeneficiariesService } from '../beneficiaries/beneficiaries.service';
 import { randomInt } from 'crypto';
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -44,6 +45,7 @@ export class RecordService {
     @InjectRepository(Vaccine) private vaccines: Repository<Vaccine>,
     private audit: AuditService,
     private scope: ScopeService,
+    private beneficiariesService: BeneficiariesService,
   ) {}
 
   /** Dossier vaccinal complet : identité + actes + échéancier calculé. */
@@ -62,6 +64,44 @@ export class RecordService {
   async getSchedule(actor: User, beneficiaryId: string) {
     const b = await this.getBeneficiaryScoped(actor, beneficiaryId);
     return this.computeSchedule(b);
+  }
+
+  /**
+   * File de travail « à vacciner » : toutes les doses `due`/`overdue`
+   * des bénéficiaires actifs dans le périmètre de l'acteur.
+   * shortcut: computeSchedule est appelé par bénéficiaire (N+1) — acceptable
+   * à l'échelle d'une structure ; passer à un calcul batch si le volume grandit.
+   */
+  async dueToday(actor: User) {
+    const beneficiaries = await this.beneficiariesService.listScoped(actor);
+    const items: {
+      beneficiaryId: string; immuniqId?: string; firstName?: string; lastName?: string;
+      birthDate?: Date; vaccineId: string; vaccineName?: string;
+      doseNumber: number; status: string; eligibleAt?: Date;
+    }[] = [];
+    for (const b of beneficiaries) {
+      const schedule = await this.computeSchedule(b);
+      for (const v of schedule.vaccines) {
+        for (const d of v.doses) {
+          if ((d.status === 'due' || d.status === 'overdue') && d.eligibleAt) {
+            items.push({
+              beneficiaryId: b.id,
+              immuniqId: b.immuniqId,
+              firstName: b.firstName,
+              lastName: b.lastName,
+              birthDate: b.birthDate,
+              vaccineId: v.vaccine.id,
+              vaccineName: v.vaccine.name,
+              doseNumber: d.rule.doseNumber,
+              status: d.status,
+              eligibleAt: d.eligibleAt,
+            });
+          }
+        }
+      }
+    }
+    items.sort((a, b2) => (a.eligibleAt?.getTime() ?? 0) - (b2.eligibleAt?.getTime() ?? 0));
+    return items;
   }
 
   /**

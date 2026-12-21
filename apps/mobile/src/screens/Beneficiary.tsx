@@ -204,7 +204,15 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
         <Button title="+ Enregistrer une vaccination" onPress={() => setShowActForm(true)} />
       </ScrollView>
 
-      {showActForm && <ActForm beneficiaryId={id} onClose={() => setShowActForm(false)} onDone={() => { setShowActForm(false); load(); }} />}
+      {showActForm && (
+        <ActForm
+          beneficiaryId={id}
+          schedule={schedule}
+          acts={acts}
+          onClose={() => setShowActForm(false)}
+          onDone={() => { setShowActForm(false); load(); loadSchedule(); }}
+        />
+      )}
     </View>
   );
 }
@@ -213,7 +221,13 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
 /*  Formulaire d'acte : en ligne si possible, sinon file locale         */
 /* ------------------------------------------------------------------ */
 
-function ActForm({ beneficiaryId, onClose, onDone }: { beneficiaryId: string; onClose: () => void; onDone: () => void }) {
+function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
+  beneficiaryId: string;
+  schedule: ScheduleVaccine[];
+  acts: Act[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const [vaccineId, setVaccineId] = useState('');
   const [doseNumber, setDoseNumber] = useState('1');
   const [lotNumber, setLotNumber] = useState('');
@@ -222,6 +236,21 @@ function ActForm({ beneficiaryId, onClose, onDone }: { beneficiaryId: string; on
   const [status, setStatus] = useState('administered');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const doseNum = Number(doseNumber) || 1;
+  // Alerte décisionnelle : dose déjà administrée, pas encore éligible, ou éligible
+  const existingAct = vaccineId
+    ? acts.find((a) => a.vaccineId === vaccineId && a.doseNumber === doseNum && a.status === 'administered')
+    : undefined;
+  const scheduleVaccine = vaccineId ? schedule.find((v) => v.vaccine.id === vaccineId) : undefined;
+  const scheduleDose = scheduleVaccine?.doses.find((d) => d.rule.doseNumber === doseNum);
+
+  // Doses à faire : sélection rapide en un geste
+  const dueDoses = schedule.flatMap((v) =>
+    v.doses
+      .filter((d) => d.status === 'due' || d.status === 'overdue')
+      .map((d) => ({ vaccineId: v.vaccine.id, vaccineName: v.vaccine.name, doseNumber: d.rule.doseNumber })),
+  );
 
   const submit = async () => {
     setError('');
@@ -261,6 +290,28 @@ function ActForm({ beneficiaryId, onClose, onDone }: { beneficiaryId: string; on
         <Text style={{ fontSize: 17, fontWeight: '700', color: colors.navy, marginBottom: spacing.md }}>Nouvel acte</Text>
         {error ? <Text style={{ color: colors.danger, fontSize: 12, marginBottom: spacing.sm }}>{error}</Text> : null}
 
+        {dueDoses.length > 0 && (
+          <>
+            <Text style={styles.label}>Doses à faire — sélection rapide</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
+              {dueDoses.map((d) => {
+                const active = vaccineId === d.vaccineId && doseNum === d.doseNumber;
+                return (
+                  <TouchableOpacity
+                    key={`${d.vaccineId}-${d.doseNumber}`}
+                    style={[styles.chip, { flex: undefined, paddingHorizontal: 12 }, active && styles.chipActive]}
+                    onPress={() => { setVaccineId(d.vaccineId); setDoseNumber(String(d.doseNumber)); }}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {d.vaccineName ?? 'Vaccin'} · dose {d.doseNumber}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </>
+        )}
+
         <Input label="ID vaccin (UUID)" value={vaccineId} onChangeText={setVaccineId} placeholder="Laisser vide si inconnu" autoCapitalize="none" />
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
@@ -272,6 +323,40 @@ function ActForm({ beneficiaryId, onClose, onDone }: { beneficiaryId: string; on
         </View>
         <Input label="Lieu / site" value={site} onChangeText={setSite} placeholder="Structure, campagne…" />
         <Input label="Notes" value={notes} onChangeText={setNotes} />
+
+        {/* Alerte décisionnelle */}
+        {existingAct && (
+          <View style={[styles.alert, { borderColor: colors.danger, backgroundColor: '#FDF2F2' }]}>
+            <Ionicons name="warning" size={15} color={colors.danger} />
+            <Text style={[styles.alertText, { color: colors.danger }]}>
+              Cette dose a déjà été administrée le {fmtDate(existingAct.administeredAt)}.
+            </Text>
+          </View>
+        )}
+        {!existingAct && scheduleDose?.status === 'completed' && (
+          <View style={[styles.alert, { borderColor: colors.danger, backgroundColor: '#FDF2F2' }]}>
+            <Ionicons name="warning" size={15} color={colors.danger} />
+            <Text style={[styles.alertText, { color: colors.danger }]}>
+              Dose déjà enregistrée dans l'échéancier — vérifiez avant de continuer.
+            </Text>
+          </View>
+        )}
+        {!existingAct && scheduleDose?.status === 'upcoming' && scheduleDose.eligibleAt && (
+          <View style={[styles.alert, { borderColor: colors.warning, backgroundColor: '#FFFBEB' }]}>
+            <Ionicons name="time-outline" size={15} color={colors.warning} />
+            <Text style={[styles.alertText, { color: colors.warning }]}>
+              Dose pas encore éligible — éligible à partir du {fmtDate(scheduleDose.eligibleAt)}.
+            </Text>
+          </View>
+        )}
+        {!existingAct && (scheduleDose?.status === 'due' || scheduleDose?.status === 'overdue') && (
+          <View style={[styles.alert, { borderColor: colors.success, backgroundColor: '#F0FDF4' }]}>
+            <Ionicons name="checkmark-circle-outline" size={15} color={colors.success} />
+            <Text style={[styles.alertText, { color: colors.success }]}>
+              Dose {scheduleDose.status === 'overdue' ? 'en retard' : 'éligible'} — conforme à l'échéancier.
+            </Text>
+          </View>
+        )}
 
         <Text style={styles.label}>Statut</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
@@ -317,4 +402,9 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.muted },
   chipTextActive: { color: '#fff' },
+  alert: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    borderWidth: 1, borderRadius: radius.md, padding: 10, marginBottom: spacing.md,
+  },
+  alertText: { flex: 1, fontSize: 12, fontWeight: '600' },
 });

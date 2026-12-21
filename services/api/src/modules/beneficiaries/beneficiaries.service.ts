@@ -36,6 +36,17 @@ export class BeneficiariesService {
     throw new ConflictException("Impossible de générer un identifiant unique");
   }
 
+  /**
+   * Liste des dossiers actifs dans le périmètre de l'acteur.
+   * Utilisée par la file de travail « à vacciner » (records/due-today).
+   */
+  async listScoped(actor: User, take = 300) {
+    const qb = this.beneficiaries.createQueryBuilder('b')
+      .where('b.status = :st', { st: BeneficiaryStatus.ACTIVE });
+    await this.applyScope(actor, qb, 'b');
+    return qb.orderBy('b.last_name', 'ASC').take(take).getMany();
+  }
+
   /** Recherche avec signalement des doublons potentiels (jamais de fusion auto — M02-F02). */
   async search(actor: User, q: string, structureId?: string) {
     const qb = this.beneficiaries.createQueryBuilder('b');

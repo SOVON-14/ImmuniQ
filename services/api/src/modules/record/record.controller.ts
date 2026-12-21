@@ -15,6 +15,13 @@ import { User } from '../identity/entities/user.entity';
 export class RecordController {
   constructor(private svc: RecordService) {}
 
+  /** File de travail : doses à faire / en retard dans le périmètre de l'acteur. */
+  @Get('due-today')
+  @RequirePermissions('record.read')
+  dueToday(@CurrentUser() actor: User) {
+    return this.svc.dueToday(actor);
+  }
+
   @Get(':beneficiaryId')
   @RequirePermissions('record.read')
   get(@CurrentUser() actor: User, @Param('beneficiaryId', ParseUUIDPipe) beneficiaryId: string) {
