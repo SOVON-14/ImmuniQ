@@ -67,8 +67,16 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-immuniq-navy via-immuniq-navy-2 to-immuniq-navy-light text-white">
+      {/* Hero — photo de fond comme sur le portail national */}
+      <section className="relative overflow-hidden bg-immuniq-navy text-white">
+        <img
+          src="/img/hero.jpg"
+          alt=""
+          aria-hidden
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        {/* Voile navy pour la lisibilité, comme togo.gouv.tg */}
+        <div className="absolute inset-0 bg-gradient-to-br from-immuniq-navy/95 via-immuniq-navy-2/85 to-immuniq-navy/70" />
         <div className="absolute inset-0 opacity-[0.07]">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-immuniq-teal animate-[float_9s_ease-in-out_infinite]" />
           <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-immuniq-teal-light animate-[float_12s_ease-in-out_infinite_reverse]" />
