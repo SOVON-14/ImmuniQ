@@ -70,7 +70,7 @@ export default function Landing() {
       {/* Hero — photo de fond comme sur le portail national */}
       <section className="relative overflow-hidden bg-immuniq-navy text-white">
         <img
-          src="/img/hero.jpg"
+          src="/img/hero.webp"
           alt=""
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover"
@@ -120,7 +120,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 stagger">
-          {Array.from({ length: 10 }, (_, i) => `/img/galerie/photo-${i + 1}.jpg`).map((src, i) => (
+          {Array.from({ length: 10 }, (_, i) => `/img/galerie/photo-${i + 1}.webp`).map((src, i) => (
             <div
               key={src}
               className="relative overflow-hidden rounded-2xl aspect-[4/3] bg-immuniq-mist group"
