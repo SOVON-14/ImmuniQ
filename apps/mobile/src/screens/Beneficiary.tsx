@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   tabTextActive: { color: colors.navy },
   actRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.mist },
   label: { fontSize: 11, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
-  modalBg: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,56,96,.5)', justifyContent: 'center', padding: spacing.xl },
+  modalBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,56,96,.5)', justifyContent: 'center', padding: spacing.xl },
   modal: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl },
   chip: { flex: 1, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: colors.surface },
   chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "ImmuniQ Vaccinateur",
+    "slug": "immuniq-vaccinateur",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "immuniq",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7FAFC",
+    "plugins": [
+      "expo-sqlite"
+    ]
+  }
+}
