@@ -47,6 +47,18 @@ export class NotificationsService implements OnModuleInit {
         locale: 'fr',
       }));
     }
+    // Version ewe : même contenu, destinés aux parents ayant choisi cette langue.
+    // TODO(traduction): faire relire par un locuteur ewe natif avant déploiement.
+    const eweExists = await this.templates.findOne({ where: { code: 'vaccination_reminder_ewe' } });
+    if (!eweExists) {
+      await this.templates.save(this.templates.create({
+        code: 'vaccination_reminder_ewe',
+        name: 'Rappel de vaccination (ewe)',
+        channel: NotificationChannel.SMS,
+        body: 'Míefe {{name}}, àdzo si àwɔ va yi ɖe {{dueDate}} la me o. À va ku ɖe ɖekaƒe si àɖe à nyɔnu la, eye àha nàɖe o. - ImmuniQ',
+        locale: 'ewe',
+      }));
+    }
   }
 
   // ---------- Templates ----------
@@ -163,12 +175,20 @@ export class NotificationsService implements OnModuleInit {
   /**
    * Génère les rappels depuis les échéanciers (M03) : pour chaque bénéficiaire
    * avec une dose `due` dans les N prochains jours et un consentement SMS/portail,
-   * une notification est planifiée. Idempotent par (bénéficiaire, échéance, jour).
+   * DEUX notifications sont planifiées par canal : la veille (J-1) et le jour J.
+   * Le template est choisi selon la langue préférée (fr | ewe).
+   * Idempotent par (bénéficiaire, échéance, canal-kind).
    */
   async generateReminders(daysAhead = 7, ip?: string, ua?: string) {
-    const template = await this.templates.findOne({ where: { code: 'vaccination_reminder', channel: NotificationChannel.SMS } })
-      ?? await this.templates.findOne({ where: { code: 'vaccination_reminder' } });
-    if (!template) throw new BadRequestException('Template vaccination_reminder absent');
+    const templates = new Map<string, NotificationTemplate>();
+    for (const code of ['vaccination_reminder', 'vaccination_reminder_ewe']) {
+      const t = await this.templates.findOne({ where: { code } });
+      if (t) templates.set(code, t);
+    }
+    const fallback = templates.get('vaccination_reminder');
+    if (!fallback) throw new BadRequestException('Template vaccination_reminder absent');
+    const templateFor = (locale?: string | null) =>
+      (locale === 'ewe' ? templates.get('vaccination_reminder_ewe') : undefined) ?? fallback;
 
     const horizon = new Date(Date.now() + daysAhead * DAY);
     const beneficiaries = await this.beneficiaries.createQueryBuilder('b')
@@ -186,31 +206,42 @@ export class NotificationsService implements OnModuleInit {
       if (!nextDue) { skipped++; continue; }
 
       const dueDate = nextDue.toISOString().slice(0, 10);
-      // Idempotence : une notif déjà planifiée pour cette échéance ?
-      const dupe = await this.notifications.createQueryBuilder('n')
-        .where('n.beneficiary_id = :bid', { bid: b.id })
-        .andWhere('n.template_id = :tid', { tid: template.id })
-        .andWhere(`n.payload->>'dueDate' = :dd`, { dd: dueDate })
-        .andWhere('n.status IN (:...sts)', { sts: [NotificationStatus.QUEUED, NotificationStatus.SENT, NotificationStatus.DELIVERED] })
-        .getCount();
-      if (dupe > 0) { skipped++; continue; }
-
-      // Un rappel par canal consenti
       const prefs = await this.preferences.find({ where: { beneficiaryId: b.id, optedIn: true } });
-      for (const pref of prefs) {
-        const channel = pref.channel === NotificationChannel.PORTAL ? NotificationChannel.PORTAL : pref.channel;
-        const recipientRef = channel === NotificationChannel.SMS ? (pref.phoneOverride ?? b.phone) : b.immuniqId;
-        if (!recipientRef) continue;
-        await this.notifications.save(this.notifications.create({
-          templateId: template.id,
-          channel,
-          recipientRef,
-          beneficiaryId: b.id,
-          payload: { name: `${b.firstName} ${b.lastName}`, dueDate }, // pas de donnée de vaccin
-          scheduledAt: new Date(nextDue.getTime() - 3 * DAY), // rappel 3 jours avant
-        }));
-        created++;
+      if (!prefs.length) { skipped++; continue; }
+      const locale = prefs.find((p) => p.locale)?.locale;
+      const template = templateFor(locale);
+
+      // Deux rappels par échéance : J-1 et J (jour même)
+      const kinds: { kind: 'j-1' | 'j'; at: Date }[] = [
+        { kind: 'j-1', at: new Date(nextDue.getTime() - DAY) },
+        { kind: 'j', at: nextDue },
+      ];
+      const before = created;
+      for (const { kind, at } of kinds) {
+        const dupe = await this.notifications.createQueryBuilder('n')
+          .where('n.beneficiary_id = :bid', { bid: b.id })
+          .andWhere('n.payload->>\'dueDate\' = :dd', { dd: dueDate })
+          .andWhere(`(n.payload->>'kind' = :kind OR (:kind = 'j-1' AND n.payload->>'kind' IS NULL))`, { kind })
+          .andWhere('n.status IN (:...sts)', { sts: [NotificationStatus.QUEUED, NotificationStatus.SENT, NotificationStatus.DELIVERED] })
+          .getCount();
+        if (dupe > 0) continue;
+
+        for (const pref of prefs) {
+          const channel = pref.channel === NotificationChannel.PORTAL ? NotificationChannel.PORTAL : pref.channel;
+          const recipientRef = channel === NotificationChannel.SMS ? (pref.phoneOverride ?? b.phone) : b.immuniqId;
+          if (!recipientRef) continue;
+          await this.notifications.save(this.notifications.create({
+            templateId: template.id,
+            channel,
+            recipientRef,
+            beneficiaryId: b.id,
+            payload: { name: `${b.firstName} ${b.lastName}`, dueDate, kind }, // pas de donnée de vaccin
+            scheduledAt: at,
+          }));
+          created++;
+        }
       }
+      if (created === before) skipped++;
     }
     await this.audit.log({ actorId: undefined, action: 'notification.reminders_generate', resourceType: 'notification', details: { created, skipped, daysAhead }, ip, userAgent: ua });
     return { created, skipped };

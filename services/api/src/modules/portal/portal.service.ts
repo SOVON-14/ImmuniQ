@@ -42,20 +42,35 @@ export class PortalService {
   }
 
   /**
-   * Vérifie l'identité (IMQ-id + date de naissance) puis crée le lien
-   * compte ↔ dossier. Idempotent : une liaison active existante est renvoyée.
+   * Vérifie l'identité puis crée le lien compte ↔ dossier. Idempotent :
+   * une liaison active existante est renvoyée.
+   * Deux voies : IMQ-id + naissance, ou nom + naissance + téléphone
+   * (pour les parents qui ne connaissent pas encore leur IMQ-id).
    */
   async linkBeneficiary(actor: User, dto: LinkBeneficiaryDto, ip?: string, ua?: string) {
     this.assertPortalRole(actor);
-
-    const b = await this.beneficiaries.findOne({
-      where: { immuniqId: dto.immuniqId.trim().toUpperCase() },
-    });
-    // Message volontairement identique pour ne pas révéler si l'IMQ-id existe.
     const mismatch = () => new NotFoundException('Identifiants invalides');
 
-    if (!b || b.status === BeneficiaryStatus.MERGED || b.status === BeneficiaryStatus.ARCHIVED) throw mismatch();
-    if (!b.birthDate || String(b.birthDate).slice(0, 10) !== dto.birthDate.slice(0, 10)) throw mismatch();
+    let b: Beneficiary | null = null;
+    if (dto.immuniqId) {
+      b = await this.beneficiaries.findOne({
+        where: { immuniqId: dto.immuniqId.trim().toUpperCase() },
+      });
+      if (!b || b.status === BeneficiaryStatus.MERGED || b.status === BeneficiaryStatus.ARCHIVED) throw mismatch();
+      if (!b.birthDate || String(b.birthDate).slice(0, 10) !== dto.birthDate.slice(0, 10)) throw mismatch();
+    } else {
+      if (!dto.firstName || !dto.lastName || !dto.phone) throw mismatch();
+      b = await this.beneficiaries
+        .createQueryBuilder('b')
+        .where('LOWER(b.first_name) = :fn', { fn: dto.firstName.trim().toLowerCase() })
+        .andWhere('LOWER(b.last_name) = :ln', { ln: dto.lastName.trim().toLowerCase() })
+        .andWhere('b.birth_date = :bd', { bd: dto.birthDate.slice(0, 10) })
+        .andWhere('b.phone = :ph', { ph: dto.phone.trim() })
+        .andWhere('b.status NOT IN (:...bad)', { bad: [BeneficiaryStatus.MERGED, BeneficiaryStatus.ARCHIVED] })
+        .getOne();
+      if (!b) throw mismatch();
+    }
+    if (!b) throw mismatch();
 
     const existing = await this.links.findOne({
       where: { userId: actor.id, beneficiaryId: b.id, status: PortalLinkStatus.ACTIVE },
@@ -161,6 +176,7 @@ export class PortalService {
     if (!pref) pref = this.preferences.create({ beneficiaryId, channel: dto.channel });
     if (dto.optedIn !== undefined) pref.optedIn = dto.optedIn;
     if (dto.phoneOverride !== undefined) pref.phoneOverride = (dto.phoneOverride || null) as string;
+    if (dto.locale !== undefined) pref.locale = dto.locale;
     pref.updatedAt = new Date();
     const saved = await this.preferences.save(pref);
 
