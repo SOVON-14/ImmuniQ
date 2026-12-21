@@ -1,81 +1,159 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Bell, CalendarDays, ShieldCheck, Syringe, type LucideIcon } from 'lucide-react';
+import {
+  ArrowUpRight, Bell, CalendarDays, ClipboardList, Home,
+  ShieldCheck, Snowflake, Syringe, Users, type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button } from '../components/ui';
+
+const PRO_URL = import.meta.env.VITE_PRO_URL ?? '#services';
+
+const SERVICES: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Home, title: 'Portail famille', text: 'Dossier vaccinal des enfants, échéancier et rappels pour les parents et tuteurs.' },
+  { icon: Users, title: 'Espace vaccinateur', text: 'Saisie des actes hors ligne, file « à vacciner » et dossiers familiaux sur le terrain.' },
+  { icon: ClipboardList, title: 'Back-office sanitaire', text: 'Pilotage national : bénéficiaires, campagnes, stocks et rapports de couverture.' },
+  { icon: Snowflake, title: 'Chaîne du froid', text: 'Relevés de température, incidents et traçabilité des vaccins jusqu’au dernier kilomètre.' },
+];
+
+const FIGURES = [
+  { value: '15+', label: 'maladies couvertes par le PEV' },
+  { value: '1984', label: 'vaccination sur tout le territoire' },
+  { value: '0 F', label: 'vaccination gratuite pour tous' },
+];
 
 export default function Landing() {
   const { user } = useAuth();
 
   return (
-    <div>
+    <div className="min-h-screen bg-immuniq-mist-light">
+      {/* Barre institutionnelle */}
+      <div className="bg-immuniq-navy text-white/80 text-xs">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between">
+          <span className="inline-flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-immuniq-teal-light live-dot" />
+            République Togolaise — Portail de la vaccination
+          </span>
+          <a
+            href="https://www.pev.tg"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center gap-1 hover:text-white transition-colors"
+          >
+            Calendrier officiel PEV <ArrowUpRight size={12} />
+          </a>
+        </div>
+      </div>
+
+      {/* En-tête */}
+      <header className="bg-surface border-b border-line sticky top-0 z-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-3">
+            <img src="/img/monogramme.png" alt="ImmuniQ" className="h-9 w-auto" />
+            <span className="leading-tight">
+              <span className="block font-heading font-bold text-immuniq-navy text-lg">ImmuniQ</span>
+              <span className="block text-[11px] text-muted -mt-0.5">Plateforme nationale de vaccination</span>
+            </span>
+          </Link>
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-muted">
+            <a href="#services" className="hover:text-immuniq-navy transition-colors">Services</a>
+            <a href="#pev" className="hover:text-immuniq-navy transition-colors">Couverture PEV</a>
+            <a href={PRO_URL} className="hover:text-immuniq-navy transition-colors">Espace professionnel</a>
+          </nav>
+          {user ? (
+            <Link to="/espace"><Button>Mon espace</Button></Link>
+          ) : (
+            <Link to="/connexion"><Button>Mon espace</Button></Link>
+          )}
+        </div>
+      </header>
+
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-immuniq-navy via-immuniq-navy-2 to-immuniq-navy-light text-white">
         <div className="absolute inset-0 opacity-[0.07]">
           <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-immuniq-teal animate-[float_9s_ease-in-out_infinite]" />
           <div className="absolute -bottom-32 -left-16 w-80 h-80 rounded-full bg-immuniq-teal-light animate-[float_12s_ease-in-out_infinite_reverse]" />
         </div>
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-20 sm:py-28 text-center">
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 py-20 sm:py-28 text-center">
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur rounded-full px-4 py-1.5 text-xs font-medium mb-6">
-            <span className="w-2 h-2 rounded-full bg-immuniq-teal-light" />
-            Programme national de vaccination — Togo
+            <span className="w-2 h-2 rounded-full bg-immuniq-teal-light live-dot" />
+            Au service du Programme Élargi de Vaccination — Togo
           </div>
           <h1 className="text-3xl sm:text-5xl font-bold leading-tight !text-white">
-            Votre santé vaccinale,
+            La vaccination togolaise,
             <br />
-            <span className="text-immuniq-teal-light">simple et sécurisée</span>
+            <span className="text-immuniq-teal-light">numérique et traçable</span>
           </h1>
-          <p className="mt-5 text-white/70 max-w-xl mx-auto text-sm sm:text-base">
-            Consultez le dossier vaccinal de votre famille, suivez les échéances et recevez des rappels au bon moment.
+          <p className="mt-5 text-white/70 max-w-2xl mx-auto text-sm sm:text-base">
+            ImmuniQ centralise le dossier vaccinal national : les familles suivent les échéances de leurs
+            enfants, les vaccinateurs enregistrent les actes même hors ligne, et le ministère pilote la
+            couverture en temps réel.
           </p>
-          <div className="mt-8">
+          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             {user ? (
-              <Link to="/espace">
-                <Button className="!px-8 !py-3 !text-base">Accéder à mon espace</Button>
-              </Link>
+              <Link to="/espace"><Button className="!px-8 !py-3 !text-base">Accéder à mon espace</Button></Link>
             ) : (
-              <Link to="/connexion">
-                <Button className="!px-8 !py-3 !text-base">Accéder à mon espace</Button>
-              </Link>
+              <Link to="/connexion"><Button className="!px-8 !py-3 !text-base">Accéder à mon espace</Button></Link>
             )}
+            <a href={PRO_URL}>
+              <Button variant="ghost" className="!px-8 !py-3 !text-base !bg-white/10 !border-white/20 !text-white hover:!bg-white/20">
+                Espace professionnel
+              </Button>
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Aperçu */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 -mt-10 relative z-10">
-        <div className="grid sm:grid-cols-3 gap-4">
-          {([
-            { icon: Syringe, title: 'Dossier vaccinal', text: 'Historique complet des vaccinations de vos proches, vérifié par les professionnels de santé.' },
-            { icon: CalendarDays, title: 'Échéancier', text: 'Les prochaines doses à faire, calculées automatiquement selon le calendrier officiel.' },
-            { icon: Bell, title: 'Rappels', text: 'Recevez un rappel SMS ou notification avant chaque échéance importante.' },
-          ] as { icon: LucideIcon; title: string; text: string }[]).map((f) => (
-            <div key={f.title} className="bg-surface border border-line rounded-card shadow-card p-6">
+      {/* Chiffres clés */}
+      <section className="bg-surface border-b border-line">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center stagger">
+          {FIGURES.map((f) => (
+            <div key={f.label}>
+              <div className="text-3xl sm:text-4xl font-bold text-immuniq-teal-dark">{f.value}</div>
+              <div className="text-sm text-muted mt-1">{f.label}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Services */}
+      <section id="services" className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
+        <div className="text-center mb-10">
+          <p className="text-xs font-semibold uppercase tracking-widest text-immuniq-teal-dark mb-2">Nos services</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-immuniq-navy">Une plateforme, quatre publics</h2>
+          <p className="text-muted text-sm mt-2 max-w-xl mx-auto">
+            Du parent au niveau central, chacun accède à l’outil adapté à son rôle.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger">
+          {SERVICES.map((s) => (
+            <div key={s.title} className="bg-surface border border-line rounded-card shadow-card p-6 lift">
               <div className="w-11 h-11 rounded-xl bg-immuniq-mist text-immuniq-teal-dark flex items-center justify-center mb-4">
-                <f.icon size={22} />
+                <s.icon size={22} />
               </div>
-              <h3 className="text-base font-bold text-immuniq-navy mb-1.5">{f.title}</h3>
-              <p className="text-sm text-muted leading-relaxed">{f.text}</p>
+              <h3 className="text-base font-bold text-immuniq-navy mb-1.5">{s.title}</h3>
+              <p className="text-sm text-muted leading-relaxed">{s.text}</p>
             </div>
           ))}
         </div>
 
         {/* Confiance */}
-        <div className="mt-10 bg-surface border border-line rounded-card shadow-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+        <div className="mt-8 bg-surface border border-line rounded-card shadow-card p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div className="w-11 h-11 rounded-xl bg-immuniq-mist text-immuniq-teal-dark flex items-center justify-center shrink-0">
             <ShieldCheck size={22} />
           </div>
           <div>
             <h2 className="text-base font-bold text-immuniq-navy">Vos données restent confidentielles</h2>
             <p className="text-sm text-muted mt-0.5">
-              Chaque parent ne voit que les dossiers qu'il a explicitement liés. Aucun partage sans votre accord.
+              Chaque parent ne voit que les dossiers qu’il a explicitement liés. Aucun partage sans votre accord,
+              et les notifications ne contiennent jamais de détail médical.
             </p>
           </div>
         </div>
       </section>
 
       {/* Le PEV togolais — informations réelles */}
-      <section className="bg-immuniq-navy text-white mt-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
+      <section id="pev" className="bg-immuniq-navy text-white mt-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-widest text-immuniq-teal-light mb-2">
             Programme Élargi de Vaccination — Togo
           </p>
@@ -83,9 +161,9 @@ export default function Landing() {
             La vaccination, gratuite et accessible à tous
           </h2>
           <p className="text-white/70 text-sm max-w-2xl mb-8">
-            Le PEV couvre l'ensemble du territoire depuis 1984. Il protège les enfants de 0 à 23 mois,
+            Le PEV couvre l’ensemble du territoire depuis 1984. Il protège les enfants de 0 à 23 mois,
             les femmes enceintes et les jeunes filles de 9 ans — et reste ouvert à toutes les tranches
-            d'âge lors des campagnes.
+            d’âge lors des campagnes.
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 stagger">
@@ -119,6 +197,53 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* Pied de page */}
+      <footer className="bg-immuniq-navy-2 text-white/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-3">
+          <div>
+            <div className="flex items-center gap-3 mb-3">
+              <img src="/img/logo-inverse.png" alt="ImmuniQ" className="h-10 w-auto" />
+            </div>
+            <p className="text-xs leading-relaxed max-w-xs">
+              Plateforme de gestion de la vaccination — dossiers nominaux, actes vaccinateurs,
+              chaîne du froid et rappels pour les familles togolaises.
+            </p>
+          </div>
+          <div>
+            <h4 className="text-white text-sm font-semibold mb-3">Plateforme</h4>
+            <ul className="space-y-2 text-sm">
+              <li><a href="#services" className="hover:text-white transition-colors">Services</a></li>
+              <li><a href="#pev" className="hover:text-white transition-colors">Couverture PEV</a></li>
+              <li><Link to="/connexion" className="hover:text-white transition-colors">Espace famille</Link></li>
+              <li><a href={PRO_URL} className="hover:text-white transition-colors">Espace professionnel</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-white text-sm font-semibold mb-3">Références officielles</h4>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <a href="https://www.pev.tg" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
+                  pev.tg — calendrier national <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li>
+                <a href="https://togo.gouv.tg" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
+                  Portail de la République <ArrowUpRight size={12} />
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-white/10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/40">
+            <span>© 2026 ImmuniQ — Plateforme de vaccination, Togo</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Syringe size={12} /> Données de santé protégées — aucun partage sans consentement
+            </span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
