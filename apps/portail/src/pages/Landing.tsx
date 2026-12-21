@@ -1,12 +1,103 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowUpRight, Bell, CalendarDays, ClipboardList, Home,
+  ArrowUpRight, Bell, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Home,
   ShieldCheck, Snowflake, Syringe, Users, type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button } from '../components/ui';
 
 const PRO_URL = import.meta.env.VITE_PRO_URL ?? '#services';
+
+const GALLERY = Array.from({ length: 10 }, (_, i) => `/img/galerie/photo-${i + 1}.webp`);
+
+function GalleryCarousel() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  const slideWidth = () => trackRef.current?.firstElementChild?.getBoundingClientRect().width ?? 320;
+
+  const scrollTo = (i: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const next = Math.max(0, Math.min(GALLERY.length - 1, i));
+    el.scrollTo({ left: next * (slideWidth() + 12), behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const w = slideWidth();
+        if (!w) return;
+        setActive(Math.round(el.scrollLeft / (w + 12)));
+      });
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
+  return (
+    <div className="relative">
+      <div
+        ref={trackRef}
+        className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {GALLERY.map((src, i) => (
+          <div
+            key={src}
+            className="relative shrink-0 snap-center w-[78%] sm:w-[46%] lg:w-[31%] h-52 sm:h-64 overflow-hidden rounded-2xl bg-immuniq-mist group"
+          >
+            <img
+              src={src}
+              alt={`Vaccination au Togo — photo ${i + 1}`}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-immuniq-navy/60 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300" />
+            <div className="absolute bottom-3 left-3 right-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur px-3 py-1 text-[11px] font-semibold text-immuniq-navy">
+                <Syringe className="w-3 h-3 text-immuniq-teal-dark" />
+                Vaccination au Togo
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Contrôles */}
+      <button
+        onClick={() => scrollTo(active - 1)}
+        aria-label="Photo précédente"
+        className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-lg border border-line flex items-center justify-center text-immuniq-navy hover:bg-immuniq-teal hover:text-white transition-colors"
+      >
+        <ChevronLeft className="w-5 h-5" />
+      </button>
+      <button
+        onClick={() => scrollTo(active + 1)}
+        aria-label="Photo suivante"
+        className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-lg border border-line flex items-center justify-center text-immuniq-navy hover:bg-immuniq-teal hover:text-white transition-colors"
+      >
+        <ChevronRight className="w-5 h-5" />
+      </button>
+
+      {/* Points */}
+      <div className="flex justify-center gap-1.5 mt-4">
+        {GALLERY.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => scrollTo(i)}
+            aria-label={`Aller à la photo ${i + 1}`}
+            className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-6 bg-immuniq-teal' : 'w-1.5 bg-immuniq-navy/20 hover:bg-immuniq-navy/40'}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const SERVICES: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Home, title: 'Portail famille', text: 'Dossier vaccinal des enfants, échéancier et rappels pour les parents et tuteurs.' },
@@ -119,22 +210,7 @@ export default function Landing() {
             <h2 className="text-xl sm:text-2xl font-bold text-immuniq-navy">La vaccination au quotidien au Togo</h2>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 stagger">
-          {Array.from({ length: 10 }, (_, i) => `/img/galerie/photo-${i + 1}.webp`).map((src, i) => (
-            <div
-              key={src}
-              className="relative overflow-hidden rounded-2xl aspect-[4/3] bg-immuniq-mist group"
-            >
-              <img
-                src={src}
-                alt={`Vaccination au Togo — photo ${i + 1}`}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-immuniq-navy/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            </div>
-          ))}
-        </div>
+        <GalleryCarousel />
       </section>
 
       {/* Chiffres clés */}
