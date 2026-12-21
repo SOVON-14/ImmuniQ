@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { get } from '../lib/api';
 import { PortalRecord } from '../lib/types';
 import { Badge, Button, Card, Spinner } from '../components/ui';
+import { Printer } from 'lucide-react';
 
 const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString('fr-FR') : '—');
 
@@ -196,7 +197,7 @@ export default function Dossier() {
 
       <div className="flex flex-wrap gap-3">
         <Button variant="navy" onClick={() => window.print()}>
-          🖨 Imprimer / télécharger le carnet vaccinal
+          <Printer size={16} aria-hidden /> Imprimer / télécharger le carnet vaccinal
         </Button>
         <Link to="/espace/rappels">
           <Button variant="ghost">Gérer mes rappels</Button>

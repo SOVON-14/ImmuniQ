@@ -32,7 +32,11 @@ export function Button({
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        {
+          backgroundColor: bg,
+          opacity: disabled ? 0.5 : 1,
+          transform: pressed ? [{ scale: 0.96 }] : [{ scale: 1 }],
+        },
         variant === 'ghost' && { borderWidth: 1, borderColor: colors.border },
       ]}
     >

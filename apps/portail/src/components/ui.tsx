@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`bg-surface border border-line rounded-card shadow-card p-5 ${className}`}>
+    <div className={`bg-surface border border-line rounded-card shadow-card p-5 lift ${className}`}>
       {children}
     </div>
   );
@@ -34,7 +34,7 @@ export function Button({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-150 enabled:active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${styles} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-150 enabled:hover:-translate-y-px enabled:hover:shadow-md enabled:active:scale-[0.98] enabled:active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed ${styles} ${className}`}
     >
       {children}
     </button>

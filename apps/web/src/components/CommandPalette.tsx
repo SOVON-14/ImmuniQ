@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BarChart3, Bell, Boxes, CalendarDays, Flag, LayoutDashboard, ScrollText,
-  Search, Settings, Syringe, ThermometerSnowflake, UserCog, Users,
-  type LucideIcon,
+  ArrowDown, ArrowUp, BarChart3, Bell, Boxes, CalendarDays, CornerDownLeft, Flag,
+  LayoutDashboard, ScrollText, Search, Settings, Syringe, ThermometerSnowflake,
+  UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
@@ -130,9 +130,7 @@ export default function CommandPalette({ open, onClose, items }: Props) {
                   <item.icon size={16} strokeWidth={1.8} className="shrink-0 text-muted" />
                   <span className="flex-1">{item.label}</span>
                   {i === index && (
-                    <kbd className="text-[10px] text-muted border border-line rounded px-1.5 py-0.5 bg-surface">
-                      ↵
-                    </kbd>
+                    <CornerDownLeft size={13} className="text-muted" aria-hidden />
                   )}
                 </button>
               </div>
@@ -140,9 +138,9 @@ export default function CommandPalette({ open, onClose, items }: Props) {
           })}
         </div>
 
-        <div className="px-4 py-2.5 border-t border-line flex gap-4 text-[10px] text-muted">
-          <span>↑↓ naviguer</span>
-          <span>↵ ouvrir</span>
+        <div className="px-4 py-2.5 border-t border-line flex items-center gap-4 text-[10px] text-muted">
+          <span className="inline-flex items-center gap-1"><ArrowUp size={10} /> <ArrowDown size={10} /> naviguer</span>
+          <span className="inline-flex items-center gap-1"><CornerDownLeft size={10} /> ouvrir</span>
           <span>Échap fermer</span>
         </div>
       </div>
