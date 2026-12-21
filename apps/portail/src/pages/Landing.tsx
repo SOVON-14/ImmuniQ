@@ -45,7 +45,7 @@ export default function Landing() {
       </div>
 
       {/* En-tête */}
-      <header className="bg-surface border-b border-line sticky top-0 z-20">
+      <header className="bg-surface/75 backdrop-blur-md border-b border-line/60 sticky top-0 z-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
             <img src="/img/monogramme.png" alt="ImmuniQ" className="h-9 w-auto" />
