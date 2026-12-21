@@ -308,6 +308,71 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Campagne nationale — exemple de riposte vaccinale */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+        <div className="grid lg:grid-cols-5 gap-8 items-start">
+          <div className="lg:col-span-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-immuniq-teal-dark mb-2">
+              Actualité — riposte vaccinale
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-immuniq-navy mb-4">
+              Le Togo lance une campagne nationale contre la polio
+            </h2>
+            <p className="text-sm text-muted leading-relaxed mb-4">
+              Le <strong className="text-immuniq-navy">12 mars 2026</strong>, le Togo a lancé le premier passage
+              d’une campagne nationale de vaccination contre la poliomyélite, du <strong className="text-immuniq-navy">12 au 14 mars</strong>,
+              sur l’ensemble du territoire — <strong className="text-immuniq-navy">gratuite</strong> et menée de
+              maison en maison par les vaccinateurs et mobilisateurs.
+            </p>
+            <p className="text-sm text-muted leading-relaxed mb-4">
+              Cette riposte fait suite à la confirmation, le <strong className="text-immuniq-navy">20 février 2026</strong>,
+              d’un cas de poliovirus variant de type 2 dans le district sanitaire de Mô (région Centrale), et à la
+              détection de poliovirus au Bénin en octobre 2025 — un risque d’importation évalué comme élevé.
+              L’initiative s’inscrit dans l’<strong className="text-immuniq-navy">IMEP</strong> (Initiative Mondiale
+              pour l’Éradication de la Poliomyélite) avec l’OMS, l’UNICEF, Gavi et les partenaires.
+            </p>
+            <p className="text-sm text-muted leading-relaxed">
+              Cible : <strong className="text-immuniq-navy">tous les enfants de 0 à 5 ans</strong>, vaccinés ou non
+              encore vaccinés. La polio se transmet par l’eau et les aliments souillés ; la vaccination reste le
+              seul moyen de prévention efficace. Le ministère de la Santé invite les parents et tuteurs à ne laisser
+              aucun enfant de côté.
+            </p>
+            <a
+              href="https://www.unicef.org/togo/communiqu%C3%A9s-de-presse/le-togo-lance-une-campagne-nationale-contre-la-polio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 mt-4 text-sm font-semibold text-immuniq-teal-dark hover:text-immuniq-navy transition-colors"
+            >
+              Lire le communiqué conjoint MSHPCSUA–UNICEF <ArrowUpRight size={15} />
+            </a>
+          </div>
+
+          {/* Encadré cible + signes */}
+          <div className="lg:col-span-2 space-y-4">
+            <div className="bg-immuniq-mist border border-line rounded-card p-5">
+              <h3 className="text-sm font-bold text-immuniq-navy mb-2">Qui est concerné ?</h3>
+              <ul className="text-sm text-muted space-y-1.5">
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Enfants de <strong>0 mois à 5 ans</strong>, tous statuts vaccinaux</li>
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Passage <strong>de porte en porte</strong> + lieux publics</li>
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Vaccin <strong>gratuit, sûr et efficace</strong></li>
+              </ul>
+            </div>
+            <div className="bg-surface border border-line rounded-card p-5">
+              <h3 className="text-sm font-bold text-immuniq-navy mb-2">Signes de la polio à surveiller</h3>
+              <ul className="text-sm text-muted space-y-1.5">
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Fièvre</li>
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Troubles digestifs</li>
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Douleurs musculaires</li>
+                <li className="flex gap-2"><span className="text-immuniq-teal-dark font-bold">•</span> Paralysie rapide (moins de 24 h)</li>
+              </ul>
+              <p className="text-xs text-muted mt-3 pt-3 border-t border-line">
+                Source : communiqué de presse conjoint MSHPCSUA–UNICEF, 12 mars 2026.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Pied de page */}
       <footer className="bg-immuniq-navy-2 text-white/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid gap-8 sm:grid-cols-3">
@@ -334,7 +399,27 @@ export default function Landing() {
             <ul className="space-y-2 text-sm">
               <li>
                 <a href="https://www.pev.tg" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
-                  pev.tg — calendrier national <ArrowUpRight size={12} />
+                  pev.tg — PEV & calendrier national <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li>
+                <a href="https://sante-assurances.gouv.tg/actualites" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
+                  sante-assurances.gouv.tg — MSP <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li>
+                <a href="https://www.unicef.org/togo" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
+                  unicef.org/togo — vaccination <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li>
+                <a href="https://www.who.int/fr/news-room/fact-sheets/detail/poliomyelite" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
+                  OMS — poliomyélite <ArrowUpRight size={12} />
+                </a>
+              </li>
+              <li>
+                <a href="https://www.gavi.org" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-white transition-colors">
+                  Gavi, l’Alliance du Vaccin <ArrowUpRight size={12} />
                 </a>
               </li>
               <li>
