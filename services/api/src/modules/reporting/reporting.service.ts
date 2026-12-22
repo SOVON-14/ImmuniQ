@@ -8,6 +8,7 @@ import { Beneficiary, BeneficiaryStatus } from '../beneficiaries/entities/benefi
 import { StockLevel } from '../logistics/entities/stock-level.entity';
 import { ColdChainIncident, IncidentStatus } from '../cold-chain/entities/cold-chain-incident.entity';
 import { Campaign } from '../campaigns/entities/campaign.entity';
+import { Territory } from '../org/entities/territory.entity';
 import { User } from '../identity/entities/user.entity';
 import { RoleCode } from '../identity/entities/role.entity';
 import { ScopeService } from '../../common/scope/scope.service';
@@ -26,17 +27,41 @@ export class ReportingService {
     @InjectRepository(StockLevel) private levels: Repository<StockLevel>,
     @InjectRepository(ColdChainIncident) private incidents: Repository<ColdChainIncident>,
     @InjectRepository(Campaign) private campaignRepo: Repository<Campaign>,
+    @InjectRepository(Territory) private territories: Repository<Territory>,
     private scope: ScopeService,
     private audit: AuditService,
   ) {}
 
   // ---------- Indicateurs ----------
 
+  /** Territoire + tous ses descendants (arbre closure-table). null = pas de filtre. */
+  private async territoryScopeIds(territoryId?: string): Promise<string[] | null> {
+    if (!territoryId) return null;
+    const root = await this.territories.findOne({ where: { id: territoryId } });
+    if (!root) return [];
+    const desc = await (this.territories as any).findDescendants(root);
+    return [territoryId, ...desc.map((d: Territory) => d.id)];
+  }
+
+  /** Filtre acts via les structures rattachées aux territoires demandés. */
+  private applyTerritoryToActs(qb: any, tids: string[] | null) {
+    if (tids === null) return qb;
+    if (!tids.length) return qb.andWhere('1 = 0');
+    return qb.andWhere(
+      'a.structure_id IN (SELECT id FROM structures WHERE territory_id IN (:...tids))',
+      { tids },
+    );
+  }
+
   /** Couverture : bénéficiaires distincts vaccinés / bénéficiaires enregistrés, par vaccin. */
   async coverage(actor: User, q: ReportQueryDto) {
 
+    const tids = await this.territoryScopeIds(q.territoryId);
     const allB = await this.beneficiaries.find({ relations: ['originStructure'] });
-    const scopedB = await this.filterBeneficiaries(actor, allB);
+    let scopedB = await this.filterBeneficiaries(actor, allB);
+    if (tids !== null) {
+      scopedB = tids.length ? scopedB.filter((b) => b.originStructure?.territoryId && tids.includes(b.originStructure.territoryId)) : [];
+    }
     const total = scopedB.filter((b) => b.status !== BeneficiaryStatus.MERGED).length;
 
     const vaxQb = this.acts.createQueryBuilder('a')
@@ -47,6 +72,7 @@ export class ReportingService {
       .leftJoin('vaccines', 'v', 'v.id = a.vaccine_id')
       .where('a.status = :st', { st: ActStatus.ADMINISTERED })
       .groupBy('a.vaccine_id').addGroupBy('v.name');
+    this.applyTerritoryToActs(vaxQb, tids);
     await this.applyActScope(vaxQb, actor, q);
     const perVaccine = await vaxQb.getRawMany();
 
@@ -74,6 +100,7 @@ export class ReportingService {
     if (q.to) qb.andWhere('a.created_at <= :to', { to: q.to });
     if (q.structureId) qb.andWhere('a.structure_id = :sid', { sid: q.structureId });
     if (q.vaccineId) qb.andWhere('a.vaccine_id = :vid', { vid: q.vaccineId });
+    this.applyTerritoryToActs(qb, await this.territoryScopeIds(q.territoryId));
     await this.applyActScope(qb, actor, q);
     const rows = await qb.getRawMany();
     return { byStatus: rows, filters: q };
@@ -88,7 +115,11 @@ export class ReportingService {
       .where('s.quantity_on_hand > 0');
     if (q.structureId) qb.andWhere('s.structure_id = :sid', { sid: q.structureId });
     const rows = await qb.getMany();
-    const filtered = await this.filterLevels(actor, rows);
+    let filtered = await this.filterLevels(actor, rows);
+    const tids = await this.territoryScopeIds(q.territoryId);
+    if (tids !== null) {
+      filtered = tids.length ? filtered.filter((s) => s.structure?.territoryId && tids.includes(s.structure.territoryId)) : [];
+    }
 
     const now = new Date();
     const in30 = new Date(now.getTime() + 30 * 24 * 3600 * 1000);
@@ -119,7 +150,11 @@ export class ReportingService {
     if (q.to) qb.andWhere('i.detected_at <= :to', { to: q.to });
     if (q.structureId) qb.andWhere('e.structure_id = :sid', { sid: q.structureId });
     const rows = await qb.getMany();
-    const filtered = await this.filterIncidents(actor, rows);
+    let filtered = await this.filterIncidents(actor, rows);
+    const tids = await this.territoryScopeIds(q.territoryId);
+    if (tids !== null) {
+      filtered = tids.length ? filtered.filter((i) => i.equipment?.structure?.territoryId && tids.includes(i.equipment.structure.territoryId)) : [];
+    }
 
     const byStatus = filtered.reduce<Record<string, number>>((acc, i) => {
       acc[i.status] = (acc[i.status] ?? 0) + 1;
@@ -130,11 +165,15 @@ export class ReportingService {
   }
 
   /** Campagnes : avancement et volumes d'actes. */
-  async campaignsReport(actor: User) {
+  async campaignsReport(actor: User, territoryId?: string) {
     const rows = await this.campaignRepo.createQueryBuilder('c')
       .leftJoinAndSelect('c.sessions', 's')
       .orderBy('c.created_at', 'DESC').getMany();
-    const filtered = await this.filterCampaigns(actor, rows);
+    let filtered = await this.filterCampaigns(actor, rows);
+    const tids = await this.territoryScopeIds(territoryId);
+    if (tids !== null) {
+      filtered = tids.length ? filtered.filter((c) => c.territoryId && tids.includes(c.territoryId)) : [];
+    }
     return filtered.map((c) => ({
       id: c.id, code: c.code, name: c.name, type: c.type, status: c.status,
       startDate: c.startDate, endDate: c.endDate,
@@ -159,6 +198,7 @@ export class ReportingService {
       if (dto.to) qb.andWhere('a.created_at <= :to', { to: dto.to });
       if (dto.structureId) qb.andWhere('a.structure_id = :sid', { sid: dto.structureId });
       if (dto.vaccineId) qb.andWhere('a.vaccine_id = :vid', { vid: dto.vaccineId });
+      this.applyTerritoryToActs(qb, await this.territoryScopeIds(dto.territoryId));
       await this.applyActScope(qb, actor, dto);
       const acts = await qb.getMany();
       headers = ['id', 'immuniq_id', 'bénéficiaire', 'vaccin', 'dose', 'statut', 'administré_le', 'structure'];
@@ -177,7 +217,11 @@ export class ReportingService {
         .leftJoinAndSelect('b.originStructure', 's')
         .orderBy('b.last_name', 'ASC').take(10000);
       const all = await qb.getMany();
-      const bs = await this.filterBeneficiaries(actor, all);
+      let bs = await this.filterBeneficiaries(actor, all);
+      const tids = await this.territoryScopeIds(dto.territoryId);
+      if (tids !== null) {
+        bs = tids.length ? bs.filter((b) => b.originStructure?.territoryId && tids.includes(b.originStructure.territoryId)) : [];
+      }
       headers = ['immuniq_id', 'nom', 'prénom', 'naissance', 'sexe', 'téléphone', 'commune', 'structure'];
       rows = bs.map((b) => ({
         immuniq_id: b.immuniqId, nom: b.lastName, prénom: b.firstName,
@@ -185,7 +229,7 @@ export class ReportingService {
         commune: b.commune, structure: b.originStructure?.name,
       }));
     } else {
-      const data = dto.type === ExportType.STOCK ? await this.stock(actor, dto) : await this.campaignsReport(actor);
+      const data = dto.type === ExportType.STOCK ? await this.stock(actor, dto) : await this.campaignsReport(actor, dto.territoryId);
       rows = Array.isArray(data) ? data as any : [data as any];
       headers = rows.length ? Object.keys(rows[0]) : [];
     }

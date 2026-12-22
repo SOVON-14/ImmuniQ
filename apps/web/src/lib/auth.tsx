@@ -7,6 +7,7 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   email?: string;
+  phone?: string;
   role?: string;
   permissions?: string[];
   mfaEnabled?: boolean;

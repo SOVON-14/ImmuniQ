@@ -8,6 +8,8 @@ import { authenticator } from 'otplib';
 import { User, UserStatus } from './entities/user.entity';
 import { Role, RoleCode } from './entities/role.entity';
 import { Assignment, AssignmentType } from './entities/assignment.entity';
+import { VaccinationAct } from '../vaccination-acts/entities/vaccination-act.entity';
+import { Beneficiary } from '../beneficiaries/entities/beneficiary.entity';
 import { CreateUserDto, UpdateUserStatusDto, AssignScopeDto } from './dto/users.dto';
 import { AuditService } from '../../common/audit/audit.service';
 import { AuditResult } from './entities/audit-log.entity';
@@ -25,6 +27,8 @@ export class UsersService {
     @InjectRepository(User) private users: Repository<User>,
     @InjectRepository(Role) private roles: Repository<Role>,
     @InjectRepository(Assignment) private assignments: Repository<Assignment>,
+    @InjectRepository(VaccinationAct) private acts: Repository<VaccinationAct>,
+    @InjectRepository(Beneficiary) private beneficiaries: Repository<Beneficiary>,
     private audit: AuditService,
     private scope: ScopeService,
   ) {}
@@ -163,6 +167,20 @@ export class UsersService {
 
   async listAssignments(userId: string) {
     return this.assignments.find({ where: { userId }, order: { createdAt: 'DESC' } });
+  }
+
+  /** Activité terrain d'un agent : actes réalisés, bénéficiaires créés, sessions. */
+  async stats(userId: string) {
+    const [actsCount, beneficiariesCount, pendingOps] = await Promise.all([
+      this.acts.count({ where: { vaccinatorId: userId } }),
+      this.beneficiaries.count({ where: { createdBy: userId } }),
+      this.assignments.count({ where: { userId } }),
+    ]);
+    const byStatus = await this.acts.createQueryBuilder('a')
+      .select('a.status', 'status').addSelect('COUNT(*)', 'count')
+      .where('a.vaccinator_id = :userId', { userId })
+      .groupBy('a.status').getRawMany();
+    return { actsCount, beneficiariesCount, assignmentsCount: pendingOps, actsByStatus: byStatus };
   }
 
   async setupMfa(userId: string) {

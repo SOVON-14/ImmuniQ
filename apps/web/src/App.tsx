@@ -16,6 +16,7 @@ import Reports from './pages/Reports';
 import Users from './pages/Users';
 import Admin from './pages/Admin';
 import Audit from './pages/Audit';
+import Account from './pages/Account';
 import { ForbiddenPage, NotFoundPage, OfflinePage, ServerErrorPage } from './pages/ErrorPages';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/utilisateurs" element={<Users />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/audit" element={<Audit />} />
+          <Route path="/compte" element={<Account />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

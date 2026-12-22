@@ -6,6 +6,7 @@ import { Beneficiary } from '../beneficiaries/entities/beneficiary.entity';
 import { StockLevel } from '../logistics/entities/stock-level.entity';
 import { ColdChainIncident } from '../cold-chain/entities/cold-chain-incident.entity';
 import { Campaign } from '../campaigns/entities/campaign.entity';
+import { Territory } from '../org/entities/territory.entity';
 import { User } from '../identity/entities/user.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
 import { Assignment } from '../identity/entities/assignment.entity';
@@ -17,7 +18,7 @@ import { ScopeService } from '../../common/scope/scope.service';
 @Module({
   imports: [TypeOrmModule.forFeature([
     ReportExport, VaccinationAct, Beneficiary, StockLevel,
-    ColdChainIncident, Campaign, User, AuditLog, Assignment,
+    ColdChainIncident, Campaign, User, AuditLog, Assignment, Territory,
   ])],
   controllers: [ReportingController],
   providers: [ReportingService, AuditService, ScopeService],

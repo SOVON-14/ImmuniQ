@@ -39,8 +39,8 @@ export class ReportingController {
 
   @Get('campaigns')
   @RequirePermissions('report.read', 'dashboard.read')
-  campaigns(@CurrentUser() actor: User) {
-    return this.svc.campaignsReport(actor);
+  campaigns(@CurrentUser() actor: User, @Query('territoryId') territoryId?: string) {
+    return this.svc.campaignsReport(actor, territoryId);
   }
 
   @Post('exports')

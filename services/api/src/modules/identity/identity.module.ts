@@ -1,4 +1,5 @@
 import { Module, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -12,6 +13,8 @@ import { Session } from './entities/session.entity';
 import { Device } from './entities/device.entity';
 import { AuditLog } from './entities/audit-log.entity';
 import { Assignment } from './entities/assignment.entity';
+import { VaccinationAct } from '../vaccination-acts/entities/vaccination-act.entity';
+import { Beneficiary } from '../beneficiaries/entities/beneficiary.entity';
 import { AuthService } from './auth.service';
 import { UsersService } from './users.service';
 import { AuthController } from './auth.controller';
@@ -21,15 +24,18 @@ import { AuditService } from '../../common/audit/audit.service';
 import { ScopeService } from '../../common/scope/scope.service';
 import { UserStatus } from './entities/user.entity';
 
-const ENTITIES = [User, Role, Permission, Session, Device, AuditLog, Assignment];
+const ENTITIES = [User, Role, Permission, Session, Device, AuditLog, Assignment, VaccinationAct, Beneficiary];
 
 @Module({
   imports: [
     TypeOrmModule.forFeature(ENTITIES),
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET ?? 'dev-only-secret-change-me',
-      signOptions: { expiresIn: '15m' },
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: config.get<string>('JWT_SECRET') ?? 'dev-only-secret-change-me',
+        signOptions: { expiresIn: '15m' },
+      }),
     }),
   ],
   controllers: [AuthController, UsersController],

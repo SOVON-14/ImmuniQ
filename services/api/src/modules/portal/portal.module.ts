@@ -8,6 +8,7 @@ import { VaccinationAct } from '../vaccination-acts/entities/vaccination-act.ent
 import { VaccinationAttestation } from '../record/entities/vaccination-attestation.entity';
 import { NotificationPreference } from '../notifications/entities/notification-preference.entity';
 import { Notification } from '../notifications/entities/notification.entity';
+import { AuditLog } from '../identity/entities/audit-log.entity';
 import { RecordModule } from '../record/record.module';
 import { PortalService } from './portal.service';
 import { PortalController } from './portal.controller';
@@ -17,7 +18,7 @@ import { AuditService } from '../../common/audit/audit.service';
   imports: [
     TypeOrmModule.forFeature([
       PortalLink, Beneficiary, LegalRepresentative, RepresentationLink,
-      VaccinationAct, VaccinationAttestation, NotificationPreference, Notification,
+      VaccinationAct, VaccinationAttestation, NotificationPreference, Notification, AuditLog,
     ]),
     RecordModule,
   ],

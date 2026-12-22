@@ -40,6 +40,12 @@ export class UsersController {
     return this.users.assignScope(actor, id, dto, ip, req.headers['user-agent']);
   }
 
+  @Get(':id/stats')
+  @RequirePermissions('account.read')
+  stats(@Param('id', ParseUUIDPipe) id: string) {
+    return this.users.stats(id);
+  }
+
   @Get(':id/assignments')
   @RequirePermissions('account.read')
   assignments(@Param('id', ParseUUIDPipe) id: string) {

@@ -17,6 +17,31 @@ export class RefreshDto {
   refreshToken: string;
 }
 
+export class ChangePasswordDto {
+  @IsString() @IsNotEmpty()
+  currentPassword: string;
+
+  @IsString() @IsNotEmpty() @MinLength(10)
+  newPassword: string;
+}
+
+export class UpdateProfileDto {
+  @IsString() @IsOptional()
+  username?: string;
+
+  @IsString() @IsOptional()
+  firstName?: string;
+
+  @IsString() @IsOptional()
+  lastName?: string;
+
+  @IsString() @IsOptional()
+  email?: string;
+
+  @IsString() @IsOptional()
+  phone?: string;
+}
+
 export class RegisterDeviceDto {
   @IsString() @IsNotEmpty()
   fingerprint: string;

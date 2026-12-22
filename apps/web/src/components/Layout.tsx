@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Bell, Boxes, CalendarDays, Flag, LayoutDashboard, LogOut,
-  ScrollText, Search, Settings, Syringe, ThermometerSnowflake, UserCog, Users,
+  ScrollText, Search, Settings, Syringe, ThermometerSnowflake, UserCog, UserRound, Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -54,6 +54,7 @@ const NAV: NavSection[] = [
   {
     title: 'Système',
     items: [
+      { to: '/compte', label: 'Mon compte', icon: UserRound, keywords: 'profil mot de passe compte identifiant' },
       { to: '/utilisateurs', label: 'Utilisateurs & rôles', icon: UserCog, permission: 'account.read', keywords: 'compte role utilisateur' },
       { to: '/admin', label: 'Administration', icon: Settings, permission: 'settings.read', keywords: 'parametre nomenclature sauvegarde' },
       { to: '/audit', label: "Journal d'audit", icon: ScrollText, permission: 'audit.read', keywords: 'audit log trace' },

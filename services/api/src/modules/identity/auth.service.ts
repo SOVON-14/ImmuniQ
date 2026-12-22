@@ -1,6 +1,6 @@
-import { Injectable, UnauthorizedException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { Repository, IsNull, Not } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { authenticator } from 'otplib';
@@ -167,6 +167,50 @@ export class AuthService {
   async revokeSession(userId: string, sessionId: string, actorId?: string) {
     await this.sessions.update({ id: sessionId, userId }, { revokedAt: new Date(), revokeReason: 'manual' });
     await this.audit.log({ actorId: actorId ?? userId, action: 'session.revoke', resourceType: 'session', resourceId: sessionId });
+  }
+
+  async changePassword(actor: User, dto: { currentPassword: string; newPassword: string }, currentSessionId?: string, ip?: string, ua?: string) {
+    const user = await this.users.findOne({ where: { id: actor.id } });
+    if (!user) throw new UnauthorizedException('Compte introuvable');
+    const ok = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!ok) {
+      await this.audit.log({ actorId: actor.id, action: 'auth.change_password', result: AuditResult.FAILURE, ip, userAgent: ua });
+      throw new BadRequestException('Mot de passe actuel incorrect');
+    }
+    user.passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    user.failedLoginCount = 0;
+    user.lockedUntil = null as unknown as Date;
+    await this.users.save(user);
+    // Révoque les autres sessions : le mot de passe a changé, les anciens tokens ne doivent plus servir.
+    await this.sessions.update(
+      { userId: user.id, revokedAt: IsNull(), ...(currentSessionId ? { id: Not(currentSessionId) } : {}) },
+      { revokedAt: new Date(), revokeReason: 'password_change' },
+    );
+    await this.audit.log({ actorId: actor.id, action: 'auth.change_password', result: AuditResult.SUCCESS, ip, userAgent: ua });
+    return { ok: true };
+  }
+
+  async updateProfile(actor: User, dto: { username?: string; firstName?: string; lastName?: string; email?: string; phone?: string }, ip?: string, ua?: string) {
+    const user = await this.users.findOne({ where: { id: actor.id } });
+    if (!user) throw new UnauthorizedException('Compte introuvable');
+    if (dto.username && dto.username !== user.username) {
+      const clash = await this.users.findOne({ where: { username: dto.username } });
+      if (clash) throw new ConflictException('Nom d’utilisateur déjà pris');
+      user.username = dto.username;
+    }
+    if (dto.email !== undefined && dto.email !== user.email) {
+      if (dto.email) {
+        const clash = await this.users.findOne({ where: { email: dto.email } });
+        if (clash) throw new ConflictException('Email déjà utilisé');
+      }
+      user.email = (dto.email || null) as unknown as string;
+    }
+    if (dto.phone !== undefined) user.phone = (dto.phone || null) as unknown as string;
+    if (dto.firstName !== undefined) user.firstName = dto.firstName;
+    if (dto.lastName !== undefined) user.lastName = dto.lastName;
+    const saved = await this.users.save(user);
+    await this.audit.log({ actorId: actor.id, action: 'account.update_profile', resourceType: 'user', resourceId: saved.id, ip, userAgent: ua });
+    return this.publicUser(saved);
   }
 
   private publicUser(user: User) {

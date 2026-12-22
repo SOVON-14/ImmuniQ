@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { get, post } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { Structure } from '../lib/types';
+import { Structure, Territory } from '../lib/types';
 import {
   Badge, Button, Card, EmptyState, ErrorBox, Field, Input, PageHeader, Select, Spinner, Table,
 } from '../components/ui';
@@ -38,6 +38,7 @@ export default function Reports() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [structureId, setStructureId] = useState('');
+  const [territoryId, setTerritoryId] = useState('');
   const [exportOpen, setExportOpen] = useState(false);
 
   const qs = () => {
@@ -45,17 +46,19 @@ export default function Reports() {
     if (from) p.set('from', from);
     if (to) p.set('to', to);
     if (structureId) p.set('structureId', structureId);
+    if (territoryId) p.set('territoryId', territoryId);
     const s = p.toString();
     return s ? `?${s}` : '';
   };
 
-  const coverage = useQuery({ queryKey: ['report-coverage', from, to, structureId], queryFn: () => get<Coverage>(`/reports/coverage${qs()}`), enabled: tab === 'couverture' });
-  const activity = useQuery({ queryKey: ['report-activity', from, to, structureId], queryFn: () => get<Activity>(`/reports/activity${qs()}`), enabled: tab === 'activite' });
-  const stock = useQuery({ queryKey: ['report-stock', from, to, structureId], queryFn: () => get<StockReport>(`/reports/stock${qs()}`), enabled: tab === 'stocks' });
-  const cold = useQuery({ queryKey: ['report-cold', from, to, structureId], queryFn: () => get<ColdChainReport>(`/reports/cold-chain${qs()}`), enabled: tab === 'froid' });
-  const campaigns = useQuery({ queryKey: ['report-campaigns'], queryFn: () => get<CampaignsReport>('/reports/campaigns'), enabled: tab === 'campagnes' });
+  const coverage = useQuery({ queryKey: ['report-coverage', from, to, structureId, territoryId], queryFn: () => get<Coverage>(`/reports/coverage${qs()}`), enabled: tab === 'couverture' });
+  const activity = useQuery({ queryKey: ['report-activity', from, to, structureId, territoryId], queryFn: () => get<Activity>(`/reports/activity${qs()}`), enabled: tab === 'activite' });
+  const stock = useQuery({ queryKey: ['report-stock', from, to, structureId, territoryId], queryFn: () => get<StockReport>(`/reports/stock${qs()}`), enabled: tab === 'stocks' });
+  const cold = useQuery({ queryKey: ['report-cold', from, to, structureId, territoryId], queryFn: () => get<ColdChainReport>(`/reports/cold-chain${qs()}`), enabled: tab === 'froid' });
+  const campaigns = useQuery({ queryKey: ['report-campaigns', territoryId], queryFn: () => get<CampaignsReport>(`/reports/campaigns${territoryId ? `?territoryId=${territoryId}` : ''}`), enabled: tab === 'campagnes' });
   const exports = useQuery({ queryKey: ['report-exports'], queryFn: () => get<ExportRecord[]>('/reports/exports'), enabled: tab === 'exports' });
   const structures = useQuery({ queryKey: ['structures'], queryFn: () => get<Structure[]>('/org/structures'), retry: false });
+  const territories = useQuery({ queryKey: ['territories'], queryFn: () => get<Territory[]>('/org/territories'), retry: false });
 
   return (
     <div>
@@ -79,6 +82,12 @@ export default function Reports() {
             <Select value={structureId} onChange={(e) => setStructureId(e.target.value)} className="w-44">
               <option value="">Toutes</option>
               {(structures.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Territoire">
+            <Select value={territoryId} onChange={(e) => setTerritoryId(e.target.value)} className="w-44">
+              <option value="">Tous</option>
+              {(territories.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </Select>
           </Field>
         </div>
@@ -189,12 +198,12 @@ export default function Reports() {
         </Card>
       )}
 
-      {exportOpen && <ExportModal filters={{ from, to, structureId }} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <ExportModal filters={{ from, to, structureId, territoryId }} onClose={() => setExportOpen(false)} />}
     </div>
   );
 }
 
-function ExportModal({ filters, onClose }: { filters: { from: string; to: string; structureId: string }; onClose: () => void }) {
+function ExportModal({ filters, onClose }: { filters: { from: string; to: string; structureId: string; territoryId: string }; onClose: () => void }) {
   const [type, setType] = useState('acts');
   const [format, setFormat] = useState('csv');
   const [error, setError] = useState('');
@@ -207,6 +216,7 @@ function ExportModal({ filters, onClose }: { filters: { from: string; to: string
         from: filters.from || undefined,
         to: filters.to || undefined,
         structureId: filters.structureId || undefined,
+        territoryId: filters.territoryId || undefined,
       }),
     onSuccess: (res) => {
       if (res.format === 'csv' && res.csv) {

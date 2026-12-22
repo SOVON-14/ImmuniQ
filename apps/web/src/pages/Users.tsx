@@ -51,6 +51,7 @@ export default function Users() {
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
 
   const users = useQuery({
     queryKey: ['users', statusFilter, roleFilter],
@@ -107,6 +108,11 @@ export default function Users() {
                   </td>
                   <td className="px-4 py-3 text-xs text-muted">{fmtDate(u.lastLoginAt)}</td>
                   <td className="px-4 py-3">
+                    {hasPermission('account.read') && (
+                      <button className="text-xs text-immuniq-teal-dark hover:underline mr-3" onClick={() => setDetailId(u.id)}>
+                        Détails
+                      </button>
+                    )}
                     {hasPermission('account.suspend') && u.status === 'active' && (
                       <button className="text-xs text-danger hover:underline" onClick={() => setStatus.mutate({ id: u.id, status: 'suspended' })}>
                         Suspendre
@@ -115,6 +121,11 @@ export default function Users() {
                     {hasPermission('account.suspend') && u.status === 'suspended' && (
                       <button className="text-xs text-success hover:underline" onClick={() => setStatus.mutate({ id: u.id, status: 'active' })}>
                         Réactiver
+                      </button>
+                    )}
+                    {hasPermission('account.suspend') && ['suspended', 'pending', 'blocked'].includes(u.status) && (
+                      <button className="text-xs text-muted hover:underline ml-2" onClick={() => setStatus.mutate({ id: u.id, status: 'disabled' })}>
+                        Désactiver
                       </button>
                     )}
                   </td>
@@ -126,6 +137,88 @@ export default function Users() {
       </Card>
 
       {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} />}
+      {detailId && <UserDetailModal userId={detailId} onClose={() => setDetailId(null)} />}
+    </div>
+  );
+}
+
+interface Assignment {
+  id: string;
+  type?: string;
+  isPrimary?: boolean;
+  startsAt?: string;
+  endsAt?: string;
+  structureId?: string;
+  territoryId?: string;
+  teamId?: string;
+}
+
+interface UserStats {
+  actsCount: number;
+  beneficiariesCount: number;
+  assignmentsCount: number;
+  actsByStatus: { status: string; count: string }[];
+}
+
+const ACT_LABELS: Record<string, string> = { planned: 'Planifiés', administered: 'Administrés', not_performed: 'Non réalisés', cancelled: 'Annulés' };
+
+function UserDetailModal({ userId, onClose }: { userId: string; onClose: () => void }) {
+  const stats = useQuery({ queryKey: ['user-stats', userId], queryFn: () => get<UserStats>(`/users/${userId}/stats`) });
+  const assignments = useQuery({ queryKey: ['user-assignments', userId], queryFn: () => get<Assignment[]>(`/users/${userId}/assignments`) });
+  const structures = useQuery({ queryKey: ['structures'], queryFn: () => get<Structure[]>('/org/structures'), retry: false });
+  const territories = useQuery({ queryKey: ['territories'], queryFn: () => get<Territory[]>('/org/territories'), retry: false });
+
+  const scopeLabel = (a: Assignment) => {
+    if (a.structureId) return structures.data?.find((s) => s.id === a.structureId)?.name ?? a.structureId;
+    if (a.territoryId) return territories.data?.find((t) => t.id === a.territoryId)?.name ?? a.territoryId;
+    return 'Équipe';
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-20 p-4 overflow-y-auto">
+      <Card className="w-full max-w-lg p-6 my-8">
+        <div className="flex items-start justify-between mb-4">
+          <h2 className="text-lg font-bold">Activité de l’agent</h2>
+          <button onClick={onClose} className="text-muted hover:text-immuniq-navy text-xl leading-none">×</button>
+        </div>
+        <ErrorBox error={stats.error ?? assignments.error} />
+        {stats.isLoading ? <Spinner /> : stats.data && (
+          <div className="grid grid-cols-3 gap-3 mb-5">
+            {[
+              { label: 'Actes', value: stats.data.actsCount },
+              { label: 'Bénéficiaires', value: stats.data.beneficiariesCount },
+              { label: 'Affectations', value: stats.data.assignmentsCount },
+            ].map((s) => (
+              <div key={s.label} className="bg-immuniq-mist-light rounded-xl p-3 text-center">
+                <div className="text-2xl font-bold text-immuniq-navy">{s.value}</div>
+                <div className="text-[11px] text-muted">{s.label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {stats.data?.actsByStatus?.length ? (
+          <div className="flex flex-wrap gap-2 mb-5">
+            {stats.data.actsByStatus.map((r) => (
+              <Badge key={r.status} tone={r.status === 'administered' ? 'success' : 'neutral'}>
+                {ACT_LABELS[r.status] ?? r.status} : {r.count}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+        <h3 className="text-sm font-semibold text-immuniq-navy mb-2">Affectations</h3>
+        {assignments.isLoading ? <Spinner /> : !assignments.data?.length ? (
+          <p className="text-sm text-muted">Aucune affectation enregistrée.</p>
+        ) : (
+          <ul className="space-y-2">
+            {assignments.data.map((a) => (
+              <li key={a.id} className="text-sm border border-line rounded-lg px-3 py-2 flex items-center justify-between">
+                <span>{scopeLabel(a)}{a.isPrimary ? ' · principal' : ''}</span>
+                <span className="text-xs text-muted">{a.startsAt ? fmtDate(a.startsAt) : ''}{a.endsAt ? ` → ${fmtDate(a.endsAt)}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }
