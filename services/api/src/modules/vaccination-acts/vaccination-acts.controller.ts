@@ -23,6 +23,12 @@ export class VaccinationActsController {
     return this.svc.list(actor, q);
   }
 
+  @Get('my-stats')
+  @RequirePermissions('act.read')
+  myStats(@CurrentUser() actor: User) {
+    return this.svc.myStats(actor);
+  }
+
   @Get(':id')
   @RequirePermissions('act.read')
   get(@CurrentUser() actor: User, @Param('id', ParseUUIDPipe) id: string) {

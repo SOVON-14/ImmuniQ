@@ -29,7 +29,7 @@ interface Act {
 }
 
 interface ScheduleDose {
-  rule: { doseNumber: number };
+  rule: { doseNumber: number; contraindicationFlags?: Record<string, unknown> | null };
   status: 'completed' | 'due' | 'upcoming' | 'overdue' | 'unknown_age';
   eligibleAt?: string;
   deadlineAt?: string;
@@ -233,6 +233,7 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
   const [lotNumber, setLotNumber] = useState('');
   const [site, setSite] = useState('');
   const [notes, setNotes] = useState('');
+  const [temperature, setTemperature] = useState('');
   const [status, setStatus] = useState('administered');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -244,6 +245,14 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
     : undefined;
   const scheduleVaccine = vaccineId ? schedule.find((v) => v.vaccine.id === vaccineId) : undefined;
   const scheduleDose = scheduleVaccine?.doses.find((d) => d.rule.doseNumber === doseNum);
+
+  // Aide à la décision clinique : fièvre et contre-indications de la règle
+  const tempC = temperature.trim() === '' ? null : Number(temperature.replace(',', '.'));
+  const fever = tempC != null && !Number.isNaN(tempC) && tempC >= 38;
+  const highFever = tempC != null && !Number.isNaN(tempC) && tempC >= 39;
+  const contraFlags = scheduleDose?.rule.contraindicationFlags
+    ? Object.keys(scheduleDose.rule.contraindicationFlags).filter((k) => scheduleDose.rule.contraindicationFlags![k])
+    : [];
 
   // Doses à faire : sélection rapide en un geste
   const dueDoses = schedule.flatMap((v) =>
@@ -263,6 +272,7 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
       lotNumber: lotNumber || undefined,
       site: site || undefined,
       notes: notes || undefined,
+      temperatureC: tempC != null && !Number.isNaN(tempC) ? tempC : undefined,
       status,
     };
 
@@ -322,6 +332,7 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
           </View>
         </View>
         <Input label="Lieu / site" value={site} onChangeText={setSite} placeholder="Structure, campagne…" />
+        <Input label="Température (°C)" value={temperature} onChangeText={setTemperature} keyboardType="decimal-pad" placeholder="Relevée avant l'acte" />
         <Input label="Notes" value={notes} onChangeText={setNotes} />
 
         {/* Alerte décisionnelle */}
@@ -357,6 +368,24 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
             </Text>
           </View>
         )}
+        {fever && status === 'administered' && (
+          <View style={[styles.alert, { borderColor: highFever ? colors.danger : colors.warning, backgroundColor: highFever ? '#FDF2F2' : '#FFFBEB' }]}>
+            <Ionicons name="thermometer" size={15} color={highFever ? colors.danger : colors.warning} />
+            <Text style={[styles.alertText, { color: highFever ? colors.danger : colors.warning }]}>
+              {highFever
+                ? `Fièvre élevée (${tempC} °C) — la vaccination est déconseillée. Enregistrez « non administré » ou reportez.`
+                : `Fièvre (${tempC} °C) — vérifiez l'état clinique avant d'administrer.`}
+            </Text>
+          </View>
+        )}
+        {contraFlags.length > 0 && (
+          <View style={[styles.alert, { borderColor: colors.warning, backgroundColor: '#FFFBEB' }]}>
+            <Ionicons name="medkit-outline" size={15} color={colors.warning} />
+            <Text style={[styles.alertText, { color: colors.warning }]}>
+              Contre-indications possibles : {contraFlags.join(', ')} — vérifiez avant l'acte.
+            </Text>
+          </View>
+        )}
 
         <Text style={styles.label}>Statut</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
@@ -371,7 +400,7 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
 
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}><Button title="Annuler" onPress={onClose} variant="ghost" /></View>
-          <View style={{ flex: 1 }}><Button title={busy ? '…' : 'Valider'} onPress={submit} disabled={busy} loading={busy} /></View>
+          <View style={{ flex: 1 }}><Button title={busy ? '…' : 'Valider'} onPress={submit} disabled={busy || (highFever && status === 'administered')} loading={busy} /></View>
         </View>
         <Text style={{ fontSize: 10, color: colors.muted, textAlign: 'center', marginTop: spacing.sm }}>
           Hors ligne ? L'acte est mis en file et synchronisé automatiquement.

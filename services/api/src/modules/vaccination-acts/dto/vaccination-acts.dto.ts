@@ -1,5 +1,5 @@
 import {
-  IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, IsDateString, IsUUID, Min,
+  IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, IsDateString, IsUUID, Min, IsNumber,
 } from 'class-validator';
 import { ActStatus, ActSource } from '../entities/vaccination-act.entity';
 import { AdverseEventSeverity } from '../entities/adverse-event.entity';
@@ -55,6 +55,10 @@ export class CreateActDto {
 
   @IsString() @IsOptional()
   notes?: string;
+
+  /** Température corporelle (°C) relevée avant l'acte — aide à la décision clinique. */
+  @IsNumber() @Min(30) @IsOptional()
+  temperatureC?: number;
 }
 
 export class UpdateActDto {

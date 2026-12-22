@@ -44,7 +44,7 @@ export class BeneficiariesService {
     const qb = this.beneficiaries.createQueryBuilder('b')
       .where('b.status = :st', { st: BeneficiaryStatus.ACTIVE });
     await this.applyScope(actor, qb, 'b');
-    return qb.orderBy('b.last_name', 'ASC').take(take).getMany();
+    return qb.orderBy('b.lastName', 'ASC').take(take).getMany();
   }
 
   /** Recherche avec signalement des doublons potentiels (jamais de fusion auto — M02-F02). */
@@ -58,7 +58,7 @@ export class BeneficiariesService {
       );
     }
     if (structureId) qb.andWhere('b.origin_structure_id = :sid', { sid: structureId });
-    const items = await qb.orderBy('b.last_name', 'ASC').take(50).getMany();
+    const items = await qb.orderBy('b.lastName', 'ASC').take(50).getMany();
 
     // Doublons potentiels : même nom + même date de naissance ou même téléphone
     const suspects = new Map<string, string[]>();

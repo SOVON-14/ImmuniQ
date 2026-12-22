@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, Field, SectionTitle } from '../components/ui';
-import { isNetworkError, AuthUser } from '../lib/api';
+import { get, isNetworkError, AuthUser } from '../lib/api';
 import { kv, pendingOps, PendingOp } from '../lib/db';
 import { deviceId, pushPending } from '../lib/sync';
 import { colors, spacing } from '../theme';
@@ -13,13 +13,19 @@ export default function HomeScreen({ user }: { user: AuthUser }) {
   const [offline, setOffline] = useState(false);
   const [lastOps, setLastOps] = useState<PendingOp[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [stats, setStats] = useState<{ today: number; total: number; byStatus: { status: string; count: string }[] } | null>(null);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
     setPending(pendingOps.count());
     setLastOps(pendingOps.list().slice(0, 5));
+    get<{ today: number; total: number; byStatus: { status: string; count: string }[] }>('/vaccination-acts/my-stats')
+      .then(setStats)
+      .catch(() => setStats(null));
     setRefreshing(false);
   }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
 
   const onSync = async () => {
     setSyncing(true);
@@ -76,6 +82,32 @@ export default function HomeScreen({ user }: { user: AuthUser }) {
         </View>
       </Card>
 
+      {/* Tableau de bord vaccinateur */}
+      {stats && (
+        <>
+          <SectionTitle>Mon activité</SectionTitle>
+          <Card>
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={styles.statNum}>{stats.today}</Text>
+                <Text style={styles.statLabel}>Actes aujourd'hui</Text>
+              </View>
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={styles.statNum}>{stats.total}</Text>
+                <Text style={styles.statLabel}>Total cumulé</Text>
+              </View>
+            </View>
+            {stats.byStatus.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md, justifyContent: 'center' }}>
+                {stats.byStatus.map((s) => (
+                  <Badge key={s.status} label={`${s.status} : ${s.count}`} tone="info" />
+                ))}
+              </View>
+            )}
+          </Card>
+        </>
+      )}
+
       {/* Actions rapides */}
       <SectionTitle>Actions</SectionTitle>
       <Card>
@@ -120,4 +152,6 @@ const styles = StyleSheet.create({
   syncTitle: { fontSize: 15, fontWeight: '700', color: colors.navy },
   syncSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
   syncMsg: { fontSize: 11, color: colors.tealDark, marginTop: 4 },
+  statNum: { fontSize: 26, fontWeight: '800', color: colors.teal },
+  statLabel: { fontSize: 11, color: colors.muted, marginTop: 2 },
 });

@@ -139,7 +139,7 @@ export class AdminService {
 
   async listAudit(filters: { action?: string; resourceType?: string; actorId?: string; from?: string; to?: string }) {
     const qb = this.auditLogs.createQueryBuilder('a')
-      .orderBy('a.created_at', 'DESC').take(500);
+      .orderBy('a.createdAt', 'DESC').take(500);
     if (filters.action) qb.andWhere('a.action = :act', { act: filters.action });
     if (filters.resourceType) qb.andWhere('a.resource_type = :rt', { rt: filters.resourceType });
     if (filters.actorId) qb.andWhere('a.actor_id = :aid', { aid: filters.actorId });

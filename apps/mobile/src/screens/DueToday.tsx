@@ -34,7 +34,17 @@ interface Household {
 }
 
 const CACHE_KEY = 'due_today_cache';
+const TOUR_KEY = `tour_done_${new Date().toISOString().slice(0, 10)}`;
 const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString('fr-FR') : '—');
+
+function loadTourDone(): Set<string> {
+  try {
+    const raw = kv.get(TOUR_KEY);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
 
 interface HhGroup {
   key: string;
@@ -51,6 +61,16 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [householdData, setHouseholdData] = useState<Household[]>([]);
+  const [tourDone, setTourDone] = useState<Set<string>>(loadTourDone);
+
+  const toggleFoyer = (key: string) => {
+    setTourDone((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key); else next.add(key);
+      kv.set(TOUR_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  };
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -124,6 +144,7 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
           <Text style={styles.title}>À vacciner</Text>
           <Text style={styles.sub}>
             {loaded ? `${items.length} dose(s) · ${sorted.length} foyer(s)` : 'Chargement…'}
+            {loaded && sorted.length > 0 ? ` · ${tourDone.size}/${sorted.length} foyers faits` : ''}
             {offline && cachedAt ? ` · données du ${new Date(cachedAt).toLocaleString('fr-FR')}` : ''}
           </Text>
         </View>
@@ -141,7 +162,9 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
         </Card>
       )}
 
-      {sorted.map((g) => (
+      {sorted.map((g) => {
+        const done = tourDone.has(g.key);
+        return (
         <Card key={g.key}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.xs }}>
             <Ionicons name="home" size={16} color={colors.teal} />
@@ -150,7 +173,19 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
             </Text>
             {g.memberCount > 1 && <Badge label={`${g.memberCount} membres`} tone="info" />}
             {g.overdueCount > 0 && <Badge label={`${g.overdueCount} en retard`} tone="danger" />}
+            <TouchableOpacity onPress={() => toggleFoyer(g.key)} hitSlop={8} accessibilityLabel={done ? 'Marquer à faire' : 'Marquer fait'}>
+              <Ionicons
+                name={done ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={done ? colors.success : colors.muted}
+              />
+            </TouchableOpacity>
           </View>
+          {done && (
+            <Text style={{ fontSize: 11, color: colors.success, fontWeight: '600', marginBottom: spacing.xs }}>
+              ✓ Tournée effectuée
+            </Text>
+          )}
           {g.items.map((it) => (
             <TouchableOpacity
               key={`${it.beneficiaryId}-${it.vaccineId}-${it.doseNumber}`}
@@ -173,7 +208,8 @@ export default function DueTodayScreen({ onSelect }: { onSelect: (id: string) =>
             </TouchableOpacity>
           ))}
         </Card>
-      ))}
+        );
+      })}
     </ScrollView>
   );
 }

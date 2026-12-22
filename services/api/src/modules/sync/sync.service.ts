@@ -150,7 +150,7 @@ export class SyncService {
     const qb = this.acts.createQueryBuilder('a')
       .leftJoinAndSelect('a.vaccine', 'v')
       .where('a.updated_at > :since', { since })
-      .orderBy('a.updated_at', 'ASC')
+      .orderBy('a.updatedAt', 'ASC')
       .take(1000);
 
     if (![RoleCode.NATIONAL_ADMIN, RoleCode.HEALTH_AUTHORITY].includes(actor.role?.code as RoleCode)) {
@@ -168,7 +168,7 @@ export class SyncService {
     const qb = this.beneficiaries.createQueryBuilder('b')
       .where('b.updated_at > :since', { since })
       .andWhere('b.status != :merged', { merged: 'merged' })
-      .orderBy('b.updated_at', 'ASC')
+      .orderBy('b.updatedAt', 'ASC')
       .take(1000);
 
     if (![RoleCode.NATIONAL_ADMIN, RoleCode.HEALTH_AUTHORITY].includes(actor.role?.code as RoleCode)) {

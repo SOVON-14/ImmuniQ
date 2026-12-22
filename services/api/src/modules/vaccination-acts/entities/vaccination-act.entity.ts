@@ -103,6 +103,10 @@ export class VaccinationAct {
   @Column({ type: 'varchar', nullable: true })
   route: string;
 
+  /** Température corporelle relevée avant l'acte (aide à la décision clinique). */
+  @Column({ name: 'temperature_c', type: 'float', nullable: true })
+  temperatureC: number;
+
   @Column({ type: 'enum', enum: ActStatus, default: ActStatus.PLANNED })
   status: ActStatus;
 

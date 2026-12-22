@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -21,6 +22,7 @@ import { PortalModule } from './modules/portal/portal.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
     // Rate limiting global : 300 req/min par IP par défaut ; /auth/login et /auth/refresh
     // ont une limite renforcée via @Throttle (5 req/min).
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),

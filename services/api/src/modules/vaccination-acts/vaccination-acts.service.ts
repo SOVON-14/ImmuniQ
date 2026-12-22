@@ -115,12 +115,28 @@ export class VaccinationActsService {
     return act;
   }
 
+  /** Tableau de bord vaccinateur : son activité propre (actes du jour et cumulés). */
+  async myStats(actor: User) {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const base = this.acts.createQueryBuilder('a').where('a.vaccinator_id = :uid', { uid: actor.id });
+    const [total, todayCount, byStatus] = await Promise.all([
+      base.clone().getCount(),
+      base.clone().andWhere('a.created_at >= :t', { t: today }).getCount(),
+      this.acts.createQueryBuilder('a')
+        .select('a.status', 'status').addSelect('COUNT(*)', 'count')
+        .where('a.vaccinator_id = :uid', { uid: actor.id })
+        .groupBy('a.status').getRawMany(),
+    ]);
+    return { today: todayCount, total, byStatus };
+  }
+
   async list(actor: User, q: ListActsQuery) {
     const qb = this.acts.createQueryBuilder('a')
       .leftJoinAndSelect('a.beneficiary', 'b')
       .leftJoinAndSelect('a.vaccine', 'v')
       .leftJoinAndSelect('a.structure', 's')
-      .orderBy('a.created_at', 'DESC')
+      .orderBy('a.createdAt', 'DESC')
       .take(200);
 
     if (q.beneficiaryId) qb.andWhere('a.beneficiary_id = :bid', { bid: q.beneficiaryId });
@@ -274,7 +290,7 @@ export class VaccinationActsService {
     const qb = this.adverseEvents.createQueryBuilder('e')
       .leftJoinAndSelect('e.beneficiary', 'b')
       .leftJoinAndSelect('e.declarant', 'u')
-      .orderBy('e.created_at', 'DESC').take(200);
+      .orderBy('e.createdAt', 'DESC').take(200);
     // adverse_events n'a pas de structure_id propre : on filtre via le périmètre
     // du bénéficiaire (structure/territoire d'origine) ou le déclarant.
     if (![RoleCode.NATIONAL_ADMIN, RoleCode.HEALTH_AUTHORITY].includes(actor.role?.code as RoleCode)) {

@@ -47,7 +47,7 @@ export class CampaignsService {
       .leftJoinAndSelect('c.territory', 't')
       .leftJoinAndSelect('c.structure', 's')
       .leftJoinAndSelect('c.sessions', 'ss')
-      .orderBy('c.created_at', 'DESC');
+      .orderBy('c.createdAt', 'DESC');
     if (status) qb.where('c.status = :st', { st: status });
     const rows = await qb.getMany();
     return this.filterCampaignScope(actor, rows);

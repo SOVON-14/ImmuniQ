@@ -102,7 +102,7 @@ export class LogisticsService {
     const qb = this.lots.createQueryBuilder('l')
       .leftJoinAndSelect('l.product', 'p')
       .leftJoinAndSelect('l.levels', 'lv')
-      .orderBy('l.created_at', 'DESC');
+      .orderBy('l.createdAt', 'DESC');
     if (structureId) qb.andWhere('lv.structure_id = :sid', { sid: structureId });
     if (status) qb.andWhere('l.status = :st', { st: status });
     const rows = await qb.getMany();
@@ -230,7 +230,7 @@ export class LogisticsService {
       .leftJoinAndSelect('m.lot', 'l')
       .leftJoinAndSelect('l.product', 'p')
       .leftJoinAndSelect('m.actor', 'u')
-      .orderBy('m.created_at', 'DESC')
+      .orderBy('m.createdAt', 'DESC')
       .take(500);
     if (structureId) qb.andWhere('(m.from_structure_id = :sid OR m.to_structure_id = :sid)', { sid: structureId });
     if (lotId) qb.andWhere('m.lot_id = :lid', { lid: lotId });
@@ -315,7 +315,7 @@ export class LogisticsService {
       .leftJoinAndSelect('i.lines', 'l')
       .leftJoinAndSelect('l.lot', 'lot')
       .leftJoinAndSelect('lot.product', 'p')
-      .orderBy('i.opened_at', 'DESC');
+      .orderBy('i.openedAt', 'DESC');
     if (structureId) qb.where('i.structure_id = :sid', { sid: structureId });
     const rows = await qb.getMany();
     if ([RoleCode.NATIONAL_ADMIN, RoleCode.HEALTH_AUTHORITY].includes(actor.role?.code as RoleCode)) return rows;

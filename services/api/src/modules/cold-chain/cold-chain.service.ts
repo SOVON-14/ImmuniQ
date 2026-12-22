@@ -158,7 +158,7 @@ export class ColdChainService {
     await this.getEquipment(actor, equipmentId);
     const qb = this.readings.createQueryBuilder('r')
       .where('r.equipment_id = :eid', { eid: equipmentId })
-      .orderBy('r.recorded_at', 'DESC').take(1000);
+      .orderBy('r.recordedAt', 'DESC').take(1000);
     if (from) qb.andWhere('r.recorded_at >= :from', { from });
     if (to) qb.andWhere('r.recorded_at <= :to', { to });
     return qb.getMany();
@@ -171,7 +171,7 @@ export class ColdChainService {
       .leftJoinAndSelect('i.equipment', 'e')
       .leftJoinAndSelect('e.structure', 's')
       .leftJoinAndSelect('i.decider', 'd')
-      .orderBy('i.detected_at', 'DESC');
+      .orderBy('i.detectedAt', 'DESC');
     if (status) qb.where('i.status = :st', { st: status });
     const rows = await qb.getMany();
     let filtered = rows;

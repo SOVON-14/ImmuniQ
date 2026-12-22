@@ -145,7 +145,7 @@ export class ReportingService {
     const qb = this.incidents.createQueryBuilder('i')
       .leftJoinAndSelect('i.equipment', 'e')
       .leftJoinAndSelect('e.structure', 's')
-      .orderBy('i.detected_at', 'DESC').take(500);
+      .orderBy('i.detectedAt', 'DESC').take(500);
     if (q.from) qb.andWhere('i.detected_at >= :from', { from: q.from });
     if (q.to) qb.andWhere('i.detected_at <= :to', { to: q.to });
     if (q.structureId) qb.andWhere('e.structure_id = :sid', { sid: q.structureId });
@@ -168,7 +168,7 @@ export class ReportingService {
   async campaignsReport(actor: User, territoryId?: string) {
     const rows = await this.campaignRepo.createQueryBuilder('c')
       .leftJoinAndSelect('c.sessions', 's')
-      .orderBy('c.created_at', 'DESC').getMany();
+      .orderBy('c.createdAt', 'DESC').getMany();
     let filtered = await this.filterCampaigns(actor, rows);
     const tids = await this.territoryScopeIds(territoryId);
     if (tids !== null) {
@@ -193,7 +193,7 @@ export class ReportingService {
         .leftJoinAndSelect('a.beneficiary', 'b')
         .leftJoinAndSelect('a.vaccine', 'v')
         .leftJoinAndSelect('a.structure', 's')
-        .orderBy('a.created_at', 'DESC').take(10000);
+        .orderBy('a.createdAt', 'DESC').take(10000);
       if (dto.from) qb.andWhere('a.created_at >= :from', { from: dto.from });
       if (dto.to) qb.andWhere('a.created_at <= :to', { to: dto.to });
       if (dto.structureId) qb.andWhere('a.structure_id = :sid', { sid: dto.structureId });
@@ -215,7 +215,7 @@ export class ReportingService {
     } else if (dto.type === ExportType.BENEFICIARIES) {
       const qb = this.beneficiaries.createQueryBuilder('b')
         .leftJoinAndSelect('b.originStructure', 's')
-        .orderBy('b.last_name', 'ASC').take(10000);
+        .orderBy('b.lastName', 'ASC').take(10000);
       const all = await qb.getMany();
       let bs = await this.filterBeneficiaries(actor, all);
       const tids = await this.territoryScopeIds(dto.territoryId);
@@ -251,7 +251,7 @@ export class ReportingService {
   async listExports(actor: User) {
     const qb = this.exports.createQueryBuilder('e')
       .leftJoinAndSelect('e.generator', 'u')
-      .orderBy('e.generated_at', 'DESC').take(200);
+      .orderBy('e.generatedAt', 'DESC').take(200);
     const rows = await qb.getMany();
     if ([RoleCode.NATIONAL_ADMIN, RoleCode.HEALTH_AUTHORITY].includes(actor.role?.code as RoleCode)) return rows;
     return rows.filter((r) => r.generatedBy === actor.id);

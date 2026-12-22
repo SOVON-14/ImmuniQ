@@ -123,7 +123,7 @@ export class NotificationsService implements OnModuleInit {
   async list(actor: User, q: ListNotificationsQuery) {
     const qb = this.notifications.createQueryBuilder('n')
       .leftJoinAndSelect('n.template', 't')
-      .orderBy('n.created_at', 'DESC').take(300);
+      .orderBy('n.createdAt', 'DESC').take(300);
     if (q.status) qb.andWhere('n.status = :st', { st: q.status });
     if (q.channel) qb.andWhere('n.channel = :ch', { ch: q.channel });
     if (q.beneficiaryId) qb.andWhere('n.beneficiary_id = :bid', { bid: q.beneficiaryId });
