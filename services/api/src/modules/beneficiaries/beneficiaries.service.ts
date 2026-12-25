@@ -265,7 +265,7 @@ export class BeneficiariesService {
       return qb.andWhere(`${alias}.created_by = :uid OR ${alias}.id IN (SELECT beneficiary_id FROM vaccination_acts WHERE vaccinator_id = :uid)`, { uid: actor.id });
     }
     return qb.andWhere(
-      `(${alias}.origin_structure_id IN (:...sids) OR ${alias}.origin_structure.territory_id IN (:...tids))`,
+      `(${alias}.originStructureId IN (:...sids) OR ${alias}.originStructureId IN (SELECT s.id FROM structures s WHERE s.territory_id IN (:...tids)))`,
       { sids: sids.length ? sids : ['00000000-0000-0000-0000-000000000000'], tids: tids.length ? tids : ['00000000-0000-0000-0000-000000000000'] },
     );
   }
