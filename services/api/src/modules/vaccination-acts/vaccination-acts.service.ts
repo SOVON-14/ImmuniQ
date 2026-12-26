@@ -11,6 +11,7 @@ import {
 } from './dto/vaccination-acts.dto';
 import { Beneficiary, BeneficiaryStatus } from '../beneficiaries/entities/beneficiary.entity';
 import { Vaccine } from '../referentials/entities/vaccine.entity';
+import { Product, ProductType } from '../logistics/entities/product.entity';
 import { Referential, ReferentialStatus } from '../referentials/entities/referential.entity';
 import { VaccinationRule } from '../referentials/entities/vaccination-rule.entity';
 import { User } from '../identity/entities/user.entity';
@@ -33,6 +34,7 @@ export class VaccinationActsService {
     @InjectRepository(AdverseEvent) private adverseEvents: Repository<AdverseEvent>,
     @InjectRepository(Beneficiary) private beneficiaries: Repository<Beneficiary>,
     @InjectRepository(Vaccine) private vaccines: Repository<Vaccine>,
+    @InjectRepository(Product) private products: Repository<Product>,
     @InjectRepository(Referential) private referentials: Repository<Referential>,
     @InjectRepository(VaccinationRule) private rules: Repository<VaccinationRule>,
     private audit: AuditService,
@@ -61,8 +63,19 @@ export class VaccinationActsService {
       throw new BadRequestException('Acte impossible sur un dossier fusionné ou archivé');
     }
 
-    const vaccine = await this.vaccines.findOne({ where: { id: dto.vaccineId } });
-    if (!vaccine || vaccine.status !== 'active') throw new BadRequestException('Vaccin indisponible');
+    // L'acte porte sur un vaccin OU sur un supplément/médicament de campagne
+    if (dto.vaccineId) {
+      const vaccine = await this.vaccines.findOne({ where: { id: dto.vaccineId } });
+      if (!vaccine || vaccine.status !== 'active') throw new BadRequestException('Vaccin indisponible');
+    } else if (dto.productId) {
+      const product = await this.products.findOne({ where: { id: dto.productId } });
+      const administrable = [ProductType.SUPPLEMENT, ProductType.MEDICATION];
+      if (!product || !product.active || !administrable.includes(product.type)) {
+        throw new BadRequestException('Produit indisponible');
+      }
+    } else {
+      throw new BadRequestException('vaccinId ou productId requis');
+    }
 
     const status = dto.status ?? ActStatus.PLANNED;
     if (status === ActStatus.ADMINISTERED && !dto.administeredAt) {
@@ -100,7 +113,7 @@ export class VaccinationActsService {
     await this.audit.log({
       actorId: actor.id, action: 'act.create', resourceType: 'vaccination_act', resourceId: saved.id,
       ip, userAgent: ua,
-      details: { beneficiaryId: dto.beneficiaryId, vaccineId: dto.vaccineId, dose: dto.doseNumber, localId: dto.localId, status },
+      details: { beneficiaryId: dto.beneficiaryId, vaccineId: dto.vaccineId, productId: dto.productId, dose: dto.doseNumber, localId: dto.localId, status },
     });
     return saved;
   }
@@ -108,7 +121,7 @@ export class VaccinationActsService {
   async get(actor: User, id: string) {
     const act = await this.acts.findOne({
       where: { id },
-      relations: ['beneficiary', 'vaccine', 'presentation', 'rule', 'structure', 'vaccinator', 'corrections', 'corrections.actor'],
+      relations: ['beneficiary', 'vaccine', 'product', 'presentation', 'rule', 'structure', 'vaccinator', 'corrections', 'corrections.actor'],
     });
     if (!act) throw new NotFoundException('Acte introuvable');
     await this.assertActAccess(actor, act);
@@ -135,6 +148,7 @@ export class VaccinationActsService {
     const qb = this.acts.createQueryBuilder('a')
       .leftJoinAndSelect('a.beneficiary', 'b')
       .leftJoinAndSelect('a.vaccine', 'v')
+      .leftJoinAndSelect('a.product', 'pr')
       .leftJoinAndSelect('a.structure', 's')
       .orderBy('a.createdAt', 'DESC')
       .take(200);

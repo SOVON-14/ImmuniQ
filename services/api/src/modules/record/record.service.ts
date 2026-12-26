@@ -53,7 +53,7 @@ export class RecordService {
     const b = await this.getBeneficiaryScoped(actor, beneficiaryId);
     const acts = await this.acts.find({
       where: { beneficiaryId, status: ActStatus.ADMINISTERED },
-      relations: ['vaccine', 'presentation', 'structure', 'vaccinator'],
+      relations: ['vaccine', 'product', 'presentation', 'structure', 'vaccinator'],
       order: { administeredAt: 'ASC' },
     });
     const schedule = await this.computeSchedule(b);

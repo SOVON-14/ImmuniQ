@@ -27,6 +27,8 @@ interface Act {
   administeredAt?: string;
   vaccine?: { name?: string };
   vaccineId?: string;
+  product?: { name?: string };
+  productId?: string;
   lotNumber?: string;
   site?: string;
 }
@@ -161,9 +163,9 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
                 acts.map((a) => (
                   <View key={a.id} style={styles.actRow}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink }}>{a.vaccine?.name ?? 'Vaccin'}</Text>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: colors.ink }}>{a.vaccine?.name ?? a.product?.name ?? 'Acte'}</Text>
                       <Text style={{ fontSize: 11, color: colors.muted }}>
-                        Dose {a.doseNumber ?? '?'} · {fmtDate(a.administeredAt)}{a.lotNumber ? ` · lot ${a.lotNumber}` : ''}
+                        {a.doseNumber ? `Dose ${a.doseNumber} · ` : ''}{fmtDate(a.administeredAt)}{a.lotNumber ? ` · lot ${a.lotNumber}` : ''}
                       </Text>
                     </View>
                     <Badge label={ACT_LABEL[a.status ?? ''] ?? a.status ?? ''} tone={ACT_TONE[a.status ?? ''] ?? 'neutral'} />
@@ -237,8 +239,10 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
   onDone: () => void;
 }) {
   const [vaccineOptions, setVaccineOptions] = useState<{ id: string; name: string }[]>([]);
+  const [productOptions, setProductOptions] = useState<{ id: string; name: string }[]>([]);
   const [vaccineOpen, setVaccineOpen] = useState(false);
   const [vaccineId, setVaccineId] = useState('');
+  const [productId, setProductId] = useState('');
   const [doseNumber, setDoseNumber] = useState('1');
   const [lotNumber, setLotNumber] = useState('');
   const [commune, setCommune] = useState(beneficiary?.commune ?? '');
@@ -267,6 +271,17 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
       .catch(() => {
         if (alive) setVaccineOptions(schedule.map((sv) => ({ id: sv.vaccine.id, name: sv.vaccine.name ?? sv.vaccine.id })));
       });
+    // Suppléments et médicaments administrables en campagne (vitamine A, albendazole…)
+    get<{ id: string; name?: string; type?: string }[]>('/stock/products')
+      .then((list) => {
+        if (!alive || !Array.isArray(list)) return;
+        setProductOptions(
+          list
+            .filter((p) => p.type === 'supplement' || p.type === 'medication')
+            .map((p) => ({ id: p.id, name: p.name ?? p.id })),
+        );
+      })
+      .catch(() => {});
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -320,7 +335,8 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
     const payload = {
       beneficiaryId,
       vaccineId: vaccineId || undefined,
-      doseNumber: Number(doseNumber) || 1,
+      productId: productId || undefined,
+      doseNumber: productId ? undefined : Number(doseNumber) || 1,
       administeredAt: status === 'administered' ? new Date().toISOString() : undefined,
       lotNumber: lotNumber || undefined,
       site: siteText || undefined,
@@ -373,7 +389,7 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
                   <TouchableOpacity
                     key={`${d.vaccineId}-${d.doseNumber}`}
                     style={[styles.chip, { flex: undefined, paddingHorizontal: 12 }, active && styles.chipActive]}
-                    onPress={() => { setVaccineId(d.vaccineId); setDoseNumber(String(d.doseNumber)); }}
+                    onPress={() => { setVaccineId(d.vaccineId); setProductId(''); setDoseNumber(String(d.doseNumber)); }}
                   >
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {d.vaccineName ?? 'Vaccin'} · dose {d.doseNumber}
@@ -385,36 +401,52 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
           </>
         )}
 
-        <Text style={styles.label}>Vaccin</Text>
-        <TouchableOpacity style={styles.select} onPress={() => setVaccineOpen((o) => !o)} accessibilityLabel="Choisir le vaccin">
-          <Text style={{ fontSize: 14, color: vaccineId ? colors.ink : colors.muted, flex: 1 }} numberOfLines={1}>
-            {vaccineOptions.find((v) => v.id === vaccineId)?.name ?? 'Choisir un vaccin…'}
+        <Text style={styles.label}>Vaccin / produit administré</Text>
+        <TouchableOpacity style={styles.select} onPress={() => setVaccineOpen((o) => !o)} accessibilityLabel="Choisir le vaccin ou le produit">
+          <Text style={{ fontSize: 14, color: vaccineId || productId ? colors.ink : colors.muted, flex: 1 }} numberOfLines={1}>
+            {vaccineOptions.find((v) => v.id === vaccineId)?.name
+              ?? productOptions.find((p) => p.id === productId)?.name
+              ?? 'Choisir un vaccin ou un produit…'}
           </Text>
           <Ionicons name={vaccineOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
         </TouchableOpacity>
         {vaccineOpen && (
           <View style={styles.selectList}>
-            <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-              <TouchableOpacity style={styles.selectItem} onPress={() => { setVaccineId(''); setVaccineOpen(false); }}>
+            <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+              <TouchableOpacity style={styles.selectItem} onPress={() => { setVaccineId(''); setProductId(''); setVaccineOpen(false); }}>
                 <Text style={{ fontSize: 13, color: colors.muted, fontStyle: 'italic' }}>— Aucun / inconnu —</Text>
               </TouchableOpacity>
+              {vaccineOptions.length > 0 && (
+                <Text style={styles.groupLabel}>Vaccins</Text>
+              )}
               {vaccineOptions.map((v) => (
-                <TouchableOpacity key={v.id} style={styles.selectItem} onPress={() => { setVaccineId(v.id); setVaccineOpen(false); }}>
+                <TouchableOpacity key={v.id} style={styles.selectItem} onPress={() => { setVaccineId(v.id); setProductId(''); setVaccineOpen(false); }}>
                   <Text style={{ fontSize: 13, color: colors.ink, flex: 1 }}>{v.name}</Text>
                   {vaccineId === v.id && <Ionicons name="checkmark" size={16} color={colors.teal} />}
                 </TouchableOpacity>
               ))}
-              {vaccineOptions.length === 0 && (
-                <Text style={{ fontSize: 12, color: colors.muted, padding: spacing.sm }}>Aucun vaccin chargé — vérifiez la connexion.</Text>
+              {productOptions.length > 0 && (
+                <Text style={styles.groupLabel}>Suppléments & médicaments (campagnes)</Text>
+              )}
+              {productOptions.map((p) => (
+                <TouchableOpacity key={p.id} style={styles.selectItem} onPress={() => { setProductId(p.id); setVaccineId(''); setVaccineOpen(false); }}>
+                  <Text style={{ fontSize: 13, color: colors.ink, flex: 1 }}>{p.name}</Text>
+                  {productId === p.id && <Ionicons name="checkmark" size={16} color={colors.teal} />}
+                </TouchableOpacity>
+              ))}
+              {vaccineOptions.length === 0 && productOptions.length === 0 && (
+                <Text style={{ fontSize: 12, color: colors.muted, padding: spacing.sm }}>Aucun élément chargé — vérifiez la connexion.</Text>
               )}
             </ScrollView>
           </View>
         )}
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <Input label="Dose n°" value={doseNumber} onChangeText={setDoseNumber} keyboardType="number-pad" />
-          </View>
-          <View style={{ flex: 2 }}>
+          {!productId && (
+            <View style={{ flex: 1 }}>
+              <Input label="Dose n°" value={doseNumber} onChangeText={setDoseNumber} keyboardType="number-pad" />
+            </View>
+          )}
+          <View style={{ flex: productId ? 1 : 2 }}>
             <Input label="N° de lot" value={lotNumber} onChangeText={setLotNumber} />
           </View>
         </View>
@@ -549,6 +581,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingHorizontal: spacing.md, paddingVertical: 11,
     borderBottomWidth: 1, borderBottomColor: colors.mist,
+  },
+  groupLabel: {
+    fontSize: 10, fontWeight: '700', color: colors.muted, textTransform: 'uppercase',
+    letterSpacing: 0.5, paddingHorizontal: spacing.md, paddingTop: 8, paddingBottom: 2,
+    backgroundColor: colors.mistLight,
   },
   gpsBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,

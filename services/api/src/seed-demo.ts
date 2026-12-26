@@ -14,6 +14,7 @@ import { Beneficiary, BeneficiarySex, BeneficiaryStatus } from './modules/benefi
 import { LegalRepresentative, RepresentativeLinkType, RepresentativeStatus } from './modules/beneficiaries/entities/legal-representative.entity';
 import { RepresentationLink } from './modules/beneficiaries/entities/representation-link.entity';
 import { VaccinationAct, ActStatus } from './modules/vaccination-acts/entities/vaccination-act.entity';
+import { Product, ProductType } from './modules/logistics/entities/product.entity';
 
 /**
  * Seed de démonstration : hiérarchie territoriale Togo, structures géolocalisées,
@@ -184,6 +185,20 @@ async function main() {
   await rule(vph, 1, 3287, null); // 9 ans — campagne VPH
   await rule(tet, 1, null, null); // Tétanos maternel : femmes enceintes
   console.log('Vaccins + règles du calendrier créés.');
+
+  // ---------- Produits de campagne non vaccins (vitamine A, médicaments) ----------
+  const products = dataSource.getRepository(Product);
+  async function product(code: string, name: string, type: ProductType, description: string) {
+    let p = await products.findOne({ where: { code } });
+    if (!p) {
+      p = await products.save(products.create({ code, name, type, description, active: true }));
+      console.log(`Produit ${code} créé`);
+    }
+    return p;
+  }
+  await product('VITA', 'Vitamine A 200 000 UI (capsule)', ProductType.SUPPLEMENT, 'Supplémentation en vitamine A — campagnes Child Health Days, cible 6-59 mois');
+  await product('ALBEN', 'Albendazole 400 mg (comprimé)', ProductType.MEDICATION, 'Déparasitage — campagnes Child Health Days, cible 12-59 mois');
+  await product('SP', 'Sulfadoxine-pyriméthamine (SP/IPTp)', ProductType.MEDICATION, 'Traitement préventif intermittent du paludisme pendant la grossesse');
 
   // ---------- Bénéficiaires ----------
   const beneficiaries = dataSource.getRepository(Beneficiary);

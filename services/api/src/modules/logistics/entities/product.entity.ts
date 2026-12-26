@@ -7,6 +7,8 @@ import { Lot } from './lot.entity';
 export enum ProductType {
   VACCINE = 'vaccine',
   SUPPLY = 'supply', // seringues, diluants, matériel
+  SUPPLEMENT = 'supplement', // vitamine A, micronutriments
+  MEDICATION = 'medication', // albendazole, SP/IPTp, autres médicaments de campagne
   OTHER = 'other',
 }
 

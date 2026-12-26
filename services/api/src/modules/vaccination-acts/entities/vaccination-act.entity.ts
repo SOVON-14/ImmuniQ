@@ -8,6 +8,7 @@ import { VaccinePresentation } from '../../referentials/entities/vaccine-present
 import { Referential } from '../../referentials/entities/referential.entity';
 import { VaccinationRule } from '../../referentials/entities/vaccination-rule.entity';
 import { Structure } from '../../org/entities/structure.entity';
+import { Product } from '../../logistics/entities/product.entity';
 import { User } from '../../identity/entities/user.entity';
 import { ActCorrection } from './act-correction.entity';
 
@@ -44,12 +45,21 @@ export class VaccinationAct {
   @JoinColumn({ name: 'beneficiary_id' })
   beneficiary: Beneficiary;
 
-  @Column({ name: 'vaccine_id', type: 'uuid' })
+  /** Nullable : un acte peut porter sur un supplément/médicament (productId) plutôt qu'un vaccin. */
+  @Column({ name: 'vaccine_id', type: 'uuid', nullable: true })
   vaccineId: string;
 
-  @ManyToOne(() => Vaccine)
+  @ManyToOne(() => Vaccine, { nullable: true })
   @JoinColumn({ name: 'vaccine_id' })
   vaccine: Vaccine;
+
+  /** Supplément/médicament administré en campagne (vitamine A, albendazole…). */
+  @Column({ name: 'product_id', type: 'uuid', nullable: true })
+  productId: string;
+
+  @ManyToOne(() => Product, { nullable: true })
+  @JoinColumn({ name: 'product_id' })
+  product: Product;
 
   @Column({ name: 'presentation_id', type: 'uuid', nullable: true })
   presentationId: string;
@@ -58,7 +68,7 @@ export class VaccinationAct {
   @JoinColumn({ name: 'presentation_id' })
   presentation: VaccinePresentation;
 
-  @Column({ name: 'dose_number', type: 'int' })
+  @Column({ name: 'dose_number', type: 'int', nullable: true })
   doseNumber: number;
 
   @Column({ name: 'rule_id', type: 'uuid', nullable: true })

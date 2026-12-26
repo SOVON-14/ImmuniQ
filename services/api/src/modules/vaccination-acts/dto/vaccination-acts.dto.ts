@@ -11,14 +11,19 @@ export class CreateActDto {
   @IsUUID()
   beneficiaryId: string;
 
-  @IsUUID()
-  vaccineId: string;
+  /** Vaccin administré — obligatoire sauf si `productId` est fourni (supplément/médicament de campagne). */
+  @IsUUID() @IsOptional()
+  vaccineId?: string;
+
+  /** Supplément ou médicament administré (vitamine A, albendazole…) — alternative à vaccineId. */
+  @IsUUID() @IsOptional()
+  productId?: string;
 
   @IsUUID() @IsOptional()
   presentationId?: string;
 
-  @IsInt() @Min(1)
-  doseNumber: number;
+  @IsInt() @Min(1) @IsOptional()
+  doseNumber?: number;
 
   @IsUUID() @IsOptional()
   ruleId?: string;
