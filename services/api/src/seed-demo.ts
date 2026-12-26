@@ -104,6 +104,19 @@ async function main() {
   const responsable = await pro('ame.dosso', 'Afi', 'Dosso', mgrRole!, 'Responsable@2026', csuKok, lome);
   const leader = await pro('mawuli.chef', 'Mawuli', 'Koffi', await dataSource.getRepository(Role).findOne({ where: { code: RoleCode.MOBILE_TEAM_LEADER } }) ?? mgrRole!, 'Leader@2026', undefined, sokode);
 
+  // Compte parent (portail famille) — créé par l'admin, jamais en self-service
+  const repRole = await dataSource.getRepository(Role).findOne({ where: { code: RoleCode.LEGAL_REPRESENTATIVE } });
+  let parent = await users.findOne({ where: { username: 'kossi.parent' } });
+  if (!parent && repRole) {
+    parent = await users.save(users.create({
+      username: 'kossi.parent', firstName: 'Kossi', lastName: 'Mensah',
+      email: 'kossi.mensah@mail.tg',
+      passwordHash: await bcrypt.hash('Parent@2026', 12),
+      status: UserStatus.ACTIVE, mfaEnabled: false, role: repRole,
+    }));
+    console.log('Utilisateur kossi.parent (représentant légal)');
+  }
+
   // ---------- Calendrier PEV (référentiel publié) ----------
   const referentials = dataSource.getRepository(Referential);
   const vaccines = dataSource.getRepository(Vaccine);
@@ -186,10 +199,15 @@ async function main() {
   let rep = await reps.findOne({ where: { fullName: 'Kossi Mensah' } });
   if (!rep) {
     rep = await reps.save(reps.create({
-      fullName: 'Kossi Mensah', phone: '+228 90 00 00 01',
+      fullName: 'Kossi Mensah', phone: '+228 90 00 00 01', userId: parent?.id ?? undefined,
       linkType: RepresentativeLinkType.PARENT, status: RepresentativeStatus.ACTIVE,
       authorityBasis: 'Déclaration parentale', validFrom: new Date('2026-01-01'), createdBy: adminId,
     }));
+  }
+  if (rep && parent && rep.userId !== parent.id) {
+    rep.userId = parent.id;
+    await reps.save(rep);
+    console.log('Représentant légal rattaché au compte kossi.parent');
   }
   for (const b of [afi, mawuli]) {
     const has = await links.findOne({ where: { beneficiaryId: b.id, representativeId: rep.id } });
