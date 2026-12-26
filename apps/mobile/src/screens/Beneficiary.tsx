@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { get, isNetworkError, post } from '../lib/api';
+import * as Location from 'expo-location';
+import { get, isNetworkError, patch, post } from '../lib/api';
 import { pendingOps } from '../lib/db';
 import { opId } from '../lib/sync';
 import { Badge, Button, Card, Field, Input, SectionTitle } from '../components/ui';
@@ -15,6 +16,8 @@ interface Beneficiary {
   birthDate?: string;
   sex?: string;
   phone?: string;
+  commune?: string;
+  address?: string;
 }
 
 interface Act {
@@ -116,6 +119,8 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
               <Field label="Âge" value={age(beneficiary.birthDate)} />
               <Field label="Naissance" value={fmtDate(beneficiary.birthDate)} />
               <Field label="Téléphone" value={beneficiary.phone ?? '—'} />
+              <Field label="Ville / commune" value={beneficiary.commune ?? '—'} />
+              <Field label="Adresse" value={beneficiary.address ?? '—'} />
             </View>
           </Card>
         )}
@@ -207,6 +212,7 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
       {showActForm && (
         <ActForm
           beneficiaryId={id}
+          beneficiary={beneficiary}
           schedule={schedule}
           acts={acts}
           onClose={() => setShowActForm(false)}
@@ -221,8 +227,9 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
 /*  Formulaire d'acte : en ligne si possible, sinon file locale         */
 /* ------------------------------------------------------------------ */
 
-function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
+function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }: {
   beneficiaryId: string;
+  beneficiary: Beneficiary | null;
   schedule: ScheduleVaccine[];
   acts: Act[];
   onClose: () => void;
@@ -231,7 +238,11 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
   const [vaccineId, setVaccineId] = useState('');
   const [doseNumber, setDoseNumber] = useState('1');
   const [lotNumber, setLotNumber] = useState('');
-  const [site, setSite] = useState('');
+  const [commune, setCommune] = useState(beneficiary?.commune ?? '');
+  const [quartier, setQuartier] = useState('');
+  const [houseNumber, setHouseNumber] = useState('');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
   const [notes, setNotes] = useState('');
   const [temperature, setTemperature] = useState('');
   const [status, setStatus] = useState('administered');
@@ -261,16 +272,38 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
       .map((d) => ({ vaccineId: v.vaccine.id, vaccineName: v.vaccine.name, doseNumber: d.rule.doseNumber })),
   );
 
+  const captureLocation = async () => {
+    setLocating(true);
+    try {
+      const { status: perm } = await Location.requestForegroundPermissionsAsync();
+      if (perm !== 'granted') {
+        setError('Autorisation de localisation refusée — activez-la dans les réglages.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      setError('');
+    } catch {
+      setError('Position GPS indisponible — réessayez à l’extérieur.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const submit = async () => {
     setError('');
     setBusy(true);
+    const addressText = [houseNumber && `N° ${houseNumber}`, quartier].filter(Boolean).join(', ');
+    const siteText = [addressText, commune].filter(Boolean).join(', ');
     const payload = {
       beneficiaryId,
       vaccineId: vaccineId || undefined,
       doseNumber: Number(doseNumber) || 1,
       administeredAt: status === 'administered' ? new Date().toISOString() : undefined,
       lotNumber: lotNumber || undefined,
-      site: site || undefined,
+      site: siteText || undefined,
+      latitude: coords?.lat,
+      longitude: coords?.lng,
       notes: notes || undefined,
       temperatureC: tempC != null && !Number.isNaN(tempC) ? tempC : undefined,
       status,
@@ -280,6 +313,13 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
     try {
       // Tente l'envoi direct d'abord (mode en ligne)
       await post('/vaccination-acts', { ...payload, localId: id });
+      // Adresse complète du domicile : rattachée au dossier bénéficiaire
+      if (commune.trim() || addressText) {
+        patch(`/beneficiaries/${beneficiaryId}`, {
+          commune: commune.trim() || undefined,
+          address: addressText || undefined,
+        }).catch(() => {});
+      }
       onDone();
     } catch (e) {
       if (isNetworkError(e)) {
@@ -297,6 +337,7 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
   return (
     <View style={styles.modalBg}>
       <View style={styles.modal}>
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontSize: 17, fontWeight: '700', color: colors.navy, marginBottom: spacing.md }}>Nouvel acte</Text>
         {error ? <Text style={{ color: colors.danger, fontSize: 12, marginBottom: spacing.sm }}>{error}</Text> : null}
 
@@ -331,7 +372,27 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
             <Input label="N° de lot" value={lotNumber} onChangeText={setLotNumber} />
           </View>
         </View>
-        <Input label="Lieu / site" value={site} onChangeText={setSite} placeholder="Structure, campagne…" />
+        <Text style={styles.label}>Adresse du domicile</Text>
+        <Input label="Ville / commune" value={commune} onChangeText={setCommune} placeholder="Ex : Lomé" />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 2 }}>
+            <Input label="Quartier" value={quartier} onChangeText={setQuartier} placeholder="Ex : Kokétimé" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Input label="N° maison" value={houseNumber} onChangeText={setHouseNumber} keyboardType="number-pad" placeholder="N°" />
+          </View>
+        </View>
+        <TouchableOpacity
+          style={[styles.gpsBtn, coords && { borderColor: colors.success }]}
+          onPress={captureLocation}
+          disabled={locating}
+          accessibilityLabel="Enregistrer la position GPS"
+        >
+          <Ionicons name={coords ? 'checkmark-circle' : 'navigate-circle-outline'} size={16} color={coords ? colors.success : colors.navy} />
+          <Text style={{ fontSize: 12, fontWeight: '600', color: coords ? colors.success : colors.navy }}>
+            {locating ? 'Localisation…' : coords ? `Position enregistrée (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})` : 'Enregistrer ma position GPS'}
+          </Text>
+        </TouchableOpacity>
         <Input label="Température (°C)" value={temperature} onChangeText={setTemperature} keyboardType="decimal-pad" placeholder="Relevée avant l'acte" />
         <Input label="Notes" value={notes} onChangeText={setNotes} />
 
@@ -405,6 +466,7 @@ function ActForm({ beneficiaryId, schedule, acts, onClose, onDone }: {
         <Text style={{ fontSize: 10, color: colors.muted, textAlign: 'center', marginTop: spacing.sm }}>
           Hors ligne ? L'acte est mis en file et synchronisé automatiquement.
         </Text>
+        </ScrollView>
       </View>
     </View>
   );
@@ -425,8 +487,13 @@ const styles = StyleSheet.create({
   tabTextActive: { color: colors.navy },
   actRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.mist },
   label: { fontSize: 11, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
-  modalBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,56,96,.5)', justifyContent: 'center', padding: spacing.xl },
-  modal: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl },
+  modalBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,56,96,.5)', justifyContent: 'center', padding: spacing.lg },
+  modal: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, maxHeight: '92%' },
+  gpsBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
+    paddingVertical: 10, marginBottom: spacing.md, backgroundColor: colors.mistLight,
+  },
   chip: { flex: 1, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: colors.surface },
   chipActive: { backgroundColor: colors.navy, borderColor: colors.navy },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.muted },

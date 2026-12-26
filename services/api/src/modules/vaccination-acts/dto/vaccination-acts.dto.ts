@@ -59,6 +59,13 @@ export class CreateActDto {
   /** Température corporelle (°C) relevée avant l'acte — aide à la décision clinique. */
   @IsNumber() @Min(30) @IsOptional()
   temperatureC?: number;
+
+  /** Coordonnées GPS du lieu d'administration (optionnel). */
+  @IsNumber() @IsOptional()
+  latitude?: number;
+
+  @IsNumber() @IsOptional()
+  longitude?: number;
 }
 
 export class UpdateActDto {

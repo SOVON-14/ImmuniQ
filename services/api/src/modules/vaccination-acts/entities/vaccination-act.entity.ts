@@ -107,6 +107,13 @@ export class VaccinationAct {
   @Column({ name: 'temperature_c', type: 'float', nullable: true })
   temperatureC: number;
 
+  /** Coordonnées GPS du lieu d'administration (optionnel). */
+  @Column({ type: 'float', nullable: true })
+  latitude: number;
+
+  @Column({ type: 'float', nullable: true })
+  longitude: number;
+
   @Column({ type: 'enum', enum: ActStatus, default: ActStatus.PLANNED })
   status: ActStatus;
 
