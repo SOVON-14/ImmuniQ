@@ -157,6 +157,13 @@ async function main() {
   const penta = await vaccine('PENTA', 'Penta (Diphtérie-Tétanos-Coqueluche-Hépatite B-Hib)');
   const rougeole = await vaccine('ROUG', 'Rougeole');
   const vpo = await vaccine('VPO', 'VPO (Polio oral)');
+  const pcv = await vaccine('PCV', 'Pneumocoque conjugué (PCV)');
+  const rota = await vaccine('ROTA', 'Rotavirus');
+  const ror = await vaccine('ROR', 'ROR (Rougeole-Rubéole-Oreillons)');
+  const vfa = await vaccine('VFA', 'Fièvre jaune');
+  const menA = await vaccine('MENA', 'Méningite A (MenAfriVac)');
+  const vph = await vaccine('VPH', 'VPH (Papillomavirus)');
+  const tet = await vaccine('TET', 'Tétanos / anatoxine tétanique (Tétanos maternel)');
   await rule(bcg, 1, 0, null);
   await rule(penta, 1, 60, null);
   await rule(penta, 2, null, 30);
@@ -165,6 +172,17 @@ async function main() {
   await rule(vpo, 1, 0, null);
   await rule(vpo, 2, null, 30);
   await rule(vpo, 3, null, 30);
+  await rule(pcv, 1, 42, null);
+  await rule(pcv, 2, null, 28);
+  await rule(pcv, 3, null, 28);
+  await rule(rota, 1, 42, null);
+  await rule(rota, 2, null, 28);
+  await rule(ror, 1, 270, null);
+  await rule(ror, 2, null, 270);
+  await rule(vfa, 1, 365, null);
+  await rule(menA, 1, 270, null);
+  await rule(vph, 1, 3287, null); // 9 ans — campagne VPH
+  await rule(tet, 1, null, null); // Tétanos maternel : femmes enceintes
   console.log('Vaccins + règles du calendrier créés.');
 
   // ---------- Bénéficiaires ----------
