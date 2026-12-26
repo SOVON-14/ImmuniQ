@@ -5,8 +5,8 @@ import { ActStatus, ActSource } from '../entities/vaccination-act.entity';
 import { AdverseEventSeverity } from '../entities/adverse-event.entity';
 
 export class CreateActDto {
-  @IsUUID() @IsOptional()
-  localId?: string; // idempotence sync hors ligne
+  @IsString() @IsOptional()
+  localId?: string; // idempotence sync hors ligne (format libre, ex. "op-…")
 
   @IsUUID()
   beneficiaryId: string;
