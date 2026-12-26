@@ -102,10 +102,11 @@ export default function BeneficiaryScreen({ id, onBack }: { id: string; onBack: 
       {/* En-tête */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={onBack} style={styles.backBtn} accessibilityLabel="Retour">
-          <Ionicons name="arrow-back" size={22} color={colors.navy} />
+          <Ionicons name="arrow-back" size={20} color="#fff" />
+          <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600' }}>Retour</Text>
         </TouchableOpacity>
         <Text style={styles.topTitle}>Dossier vaccinal</Text>
-        <View style={{ width: 36 }} />
+        <View style={{ width: 90 }} />
       </View>
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60 }}>
@@ -235,6 +236,8 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
   onClose: () => void;
   onDone: () => void;
 }) {
+  const [vaccineOptions, setVaccineOptions] = useState<{ id: string; name: string }[]>([]);
+  const [vaccineOpen, setVaccineOpen] = useState(false);
   const [vaccineId, setVaccineId] = useState('');
   const [doseNumber, setDoseNumber] = useState('1');
   const [lotNumber, setLotNumber] = useState('');
@@ -248,6 +251,25 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
   const [status, setStatus] = useState('administered');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Catalogue des vaccins : référentiel API, sinon ceux de l'échéancier (hors ligne)
+  useEffect(() => {
+    let alive = true;
+    get<{ id: string; name?: string; code?: string }[]>('/referentials/vaccines?status=active')
+      .then((list) => {
+        if (!alive || !Array.isArray(list)) return;
+        const opts = list.map((v) => ({ id: v.id, name: v.name ?? v.code ?? v.id }));
+        for (const sv of schedule) {
+          if (!opts.some((o) => o.id === sv.vaccine.id)) opts.push({ id: sv.vaccine.id, name: sv.vaccine.name ?? sv.vaccine.id });
+        }
+        setVaccineOptions(opts);
+      })
+      .catch(() => {
+        if (alive) setVaccineOptions(schedule.map((sv) => ({ id: sv.vaccine.id, name: sv.vaccine.name ?? sv.vaccine.id })));
+      });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const doseNum = Number(doseNumber) || 1;
   // Alerte décisionnelle : dose déjà administrée, pas encore éligible, ou éligible
@@ -363,7 +385,31 @@ function ActForm({ beneficiaryId, beneficiary, schedule, acts, onClose, onDone }
           </>
         )}
 
-        <Input label="ID vaccin (UUID)" value={vaccineId} onChangeText={setVaccineId} placeholder="Laisser vide si inconnu" autoCapitalize="none" />
+        <Text style={styles.label}>Vaccin</Text>
+        <TouchableOpacity style={styles.select} onPress={() => setVaccineOpen((o) => !o)} accessibilityLabel="Choisir le vaccin">
+          <Text style={{ fontSize: 14, color: vaccineId ? colors.ink : colors.muted, flex: 1 }} numberOfLines={1}>
+            {vaccineOptions.find((v) => v.id === vaccineId)?.name ?? 'Choisir un vaccin…'}
+          </Text>
+          <Ionicons name={vaccineOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
+        </TouchableOpacity>
+        {vaccineOpen && (
+          <View style={styles.selectList}>
+            <ScrollView style={{ maxHeight: 180 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+              <TouchableOpacity style={styles.selectItem} onPress={() => { setVaccineId(''); setVaccineOpen(false); }}>
+                <Text style={{ fontSize: 13, color: colors.muted, fontStyle: 'italic' }}>— Aucun / inconnu —</Text>
+              </TouchableOpacity>
+              {vaccineOptions.map((v) => (
+                <TouchableOpacity key={v.id} style={styles.selectItem} onPress={() => { setVaccineId(v.id); setVaccineOpen(false); }}>
+                  <Text style={{ fontSize: 13, color: colors.ink, flex: 1 }}>{v.name}</Text>
+                  {vaccineId === v.id && <Ionicons name="checkmark" size={16} color={colors.teal} />}
+                </TouchableOpacity>
+              ))}
+              {vaccineOptions.length === 0 && (
+                <Text style={{ fontSize: 12, color: colors.muted, padding: spacing.sm }}>Aucun vaccin chargé — vérifiez la connexion.</Text>
+              )}
+            </ScrollView>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <View style={{ flex: 1 }}>
             <Input label="Dose n°" value={doseNumber} onChangeText={setDoseNumber} keyboardType="number-pad" />
@@ -478,7 +524,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.md,
     backgroundColor: colors.navy,
   },
-  backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,.15)', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,.18)' },
   topTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
   tabs: { flexDirection: 'row', backgroundColor: colors.mist, borderRadius: radius.md, padding: 4, marginBottom: spacing.md },
   tab: { flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center' },
@@ -489,6 +535,21 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 },
   modalBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,56,96,.5)', justifyContent: 'center', padding: spacing.lg },
   modal: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.lg, maxHeight: '92%' },
+  select: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
+    paddingHorizontal: spacing.md, paddingVertical: 12, marginBottom: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  selectList: {
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
+    marginBottom: spacing.sm, backgroundColor: colors.surface, overflow: 'hidden',
+  },
+  selectItem: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: spacing.md, paddingVertical: 11,
+    borderBottomWidth: 1, borderBottomColor: colors.mist,
+  },
   gpsBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
