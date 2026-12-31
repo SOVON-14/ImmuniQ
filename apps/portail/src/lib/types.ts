@@ -68,6 +68,7 @@ export interface PortalPreference {
   channel: 'sms' | 'push' | 'portal' | 'email';
   optedIn: boolean;
   phoneOverride?: string;
+  locale?: 'fr' | 'ewe' | string;
 }
 
 export interface PortalNotification {

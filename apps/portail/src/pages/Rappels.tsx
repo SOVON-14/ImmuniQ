@@ -37,7 +37,7 @@ export default function Rappels() {
   });
 
   const mutation = useMutation({
-    mutationFn: (body: { channel: string; optedIn: boolean }) =>
+    mutationFn: (body: { channel: string; optedIn?: boolean; locale?: string }) =>
       patch(`/portal/beneficiaries/${current}/preferences`, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['portal-prefs', current] }),
   });
@@ -118,6 +118,30 @@ export default function Rappels() {
         <p className="text-xs text-muted mt-4">
           Sans accord explicite, aucun rappel n'est envoyé sur un canal. Vous pouvez changer d'avis à tout moment.
         </p>
+
+        {/* Langue des rappels */}
+        <div className="mt-5 pt-4 border-t border-line">
+          <label className="block">
+            <span className="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-1.5">
+              Langue des messages de rappel
+            </span>
+            <select
+              className="w-full sm:w-64 px-3 py-2 rounded-lg border border-line bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-immuniq-teal"
+              value={prefs?.find((p) => p.channel === 'sms')?.locale ?? 'fr'}
+              onChange={(e) =>
+                current &&
+                mutation.mutate({ channel: 'sms', locale: e.target.value })
+              }
+              disabled={mutation.isPending}
+            >
+              <option value="fr">Français</option>
+              <option value="ewe">Ewe</option>
+            </select>
+          </label>
+          <p className="text-xs text-muted mt-1.5">
+            Les rappels SMS et portails sont envoyés dans la langue choisie.
+          </p>
+        </div>
       </Card>
 
       {/* Historique */}

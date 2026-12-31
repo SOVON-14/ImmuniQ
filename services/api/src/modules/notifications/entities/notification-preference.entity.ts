@@ -30,6 +30,9 @@ export class NotificationPreference {
   @Column({ name: 'phone_override', nullable: true })
   phoneOverride: string; // numéro différent du dossier si consentement
 
+  @Column({ type: 'varchar', default: 'fr' })
+  locale: string; // langue du message de rappel : fr | ewe
+
   @Column({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
 }
